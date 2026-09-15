@@ -2,6 +2,9 @@ git add .
 git commit -m "Describe your changes"
 git push
 
+npx expo -start in terminal 
+w -next to open web
+
 how to get started
 1. Clone repository
 

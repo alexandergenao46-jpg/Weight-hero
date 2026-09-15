@@ -2,7 +2,7 @@ git add .
 git commit -m "Describe your changes"
 git push
 
-npx expo -start in terminal 
+npx expo start -type in terminal to start porgram
 w -next to open web
 
 how to get started

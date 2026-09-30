@@ -5,6 +5,10 @@ git push
 npx.cmd expo start -type in terminal to start porgram
 w -next to open web
 
+install:
+npx expo install expo-sqlite
+
+Create in Root:
 .env.local
 
 EXPO_PUBLIC_SUPABASE_URL=https://jozgpxkbyvmoucodgwit.supabase.co

@@ -5,6 +5,11 @@ git push
 npx.cmd expo start -type in terminal to start porgram
 w -next to open web
 
+.env.local
+
+EXPO_PUBLIC_SUPABASE_URL=https://jozgpxkbyvmoucodgwit.supabase.co
+EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_hqu-FnKBOzGh3eMe6wWnrw_nbrhCOHp
+
 how to get started
 1. Clone repository
 

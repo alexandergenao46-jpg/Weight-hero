@@ -1,78 +1,127 @@
 import { useState } from 'react';
+
 import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
+    KeyboardAvoidingView,
+    Platform,
+    Pressable,
+    StyleSheet,
+    Text,
+    TextInput,
+    View,
 } from 'react-native';
+
+import { router } from 'expo-router';
+
+import { supabase } from '@/services/supabase';
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [submitted, setSubmitted] = useState(false);
 
-  const handleLogin = () => {
-    if (email.trim() && password) {
-      setSubmitted(true);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async () => {
+    if (!email.trim() || !password) {
+      setErrorMessage(
+        'Please enter your email and password.'
+      );
+      return;
     }
+
+    setLoading(true);
+    setErrorMessage('');
+
+    const { error } =
+      await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+    setLoading(false);
+
+    if (error) {
+      setErrorMessage(error.message);
+      return;
+    }
+
+    router.replace('/');
   };
 
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={
+        Platform.OS === 'ios' ? 'padding' : undefined
+      }
     >
       <View style={styles.content}>
-        <Text style={styles.title}>Account & Password Module</Text>
+        <Text style={styles.title}>Weight Hero</Text>
 
-        {submitted ? (
-          <View style={styles.successBox}>
-            <Text style={styles.successText}>
-              Success! Logged in with email: {email}
+        <Text style={styles.subtitle}>
+          Sign in to your account
+        </Text>
+
+        <View style={styles.form}>
+          <View>
+            <Text style={styles.label}>Email:</Text>
+
+            <TextInput
+              style={styles.input}
+              value={email}
+              onChangeText={setEmail}
+              placeholder="Enter your email"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+            />
+          </View>
+
+          <View>
+            <Text style={styles.label}>Password:</Text>
+
+            <TextInput
+              style={styles.input}
+              value={password}
+              onChangeText={setPassword}
+              placeholder="Enter your password"
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="password"
+              onSubmitEditing={handleLogin}
+              returnKeyType="go"
+            />
+          </View>
+
+          {errorMessage ? (
+            <Text style={styles.errorText}>
+              {errorMessage}
             </Text>
-          </View>
-        ) : (
-          <View style={styles.form}>
-            <View>
-              <Text style={styles.label}>Email:</Text>
-              <TextInput
-                style={styles.input}
-                value={email}
-                onChangeText={setEmail}
-                placeholder="Enter your email"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="email"
-              />
-            </View>
+          ) : null}
 
-            <View>
-              <Text style={styles.label}>Password:</Text>
-              <TextInput
-                style={styles.input}
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Enter your password"
-                secureTextEntry
-                autoCapitalize="none"
-                autoComplete="password"
-                onSubmitEditing={handleLogin}
-                returnKeyType="go"
-              />
-            </View>
+          <Pressable
+            onPress={handleLogin}
+            disabled={loading}
+            style={({ pressed }) => [
+              styles.button,
+              pressed && styles.buttonPressed,
+              loading && styles.buttonDisabled,
+            ]}
+          >
+            <Text style={styles.buttonText}>
+              {loading ? 'Signing In...' : 'Sign In'}
+            </Text>
+          </Pressable>
 
-            <Pressable
-              onPress={handleLogin}
-              style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-            >
-              <Text style={styles.buttonText}>Sign In</Text>
-            </Pressable>
-          </View>
-        )}
+          <Pressable
+            onPress={() => router.push('/signup')}
+          >
+            <Text style={styles.link}>
+              Don't have an account? Create one
+            </Text>
+          </Pressable>
+        </View>
       </View>
     </KeyboardAvoidingView>
   );
@@ -84,49 +133,70 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     justifyContent: 'center',
   },
+
   content: {
     padding: 40,
     width: '100%',
     maxWidth: 400,
     alignSelf: 'center',
   },
+
   title: {
-    fontSize: 22,
-    fontWeight: '600',
+    fontSize: 28,
+    fontWeight: '700',
+    marginBottom: 5,
+  },
+
+  subtitle: {
+    fontSize: 16,
     marginBottom: 20,
   },
+
   form: {
     gap: 15,
   },
+
   label: {
     marginBottom: 5,
+    fontWeight: '500',
   },
+
   input: {
     width: '100%',
-    padding: 8,
+    padding: 10,
     borderWidth: 1,
     borderColor: '#ccc',
     borderRadius: 4,
   },
+
+  errorText: {
+    color: '#b00020',
+  },
+
   button: {
-    padding: 10,
+    padding: 12,
     backgroundColor: '#007bff',
     borderRadius: 4,
     alignItems: 'center',
   },
+
   buttonPressed: {
     opacity: 0.8,
   },
+
+  buttonDisabled: {
+    opacity: 0.6,
+  },
+
   buttonText: {
     color: '#fff',
     fontSize: 16,
+    fontWeight: '600',
   },
-  successBox: {
-    padding: 15,
-    backgroundColor: '#d4edda',
-    borderRadius: 4,
-  },
-  successText: {
-    color: '#155724',
+
+  link: {
+    color: '#007bff',
+    textAlign: 'center',
+    marginTop: 5,
   },
 });

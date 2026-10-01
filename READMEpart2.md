@@ -1,6 +1,6 @@
 git add .
 git commit -m "Describe your changes"
-git 
+git push
 
 run
 npx.cmd expo install @react-native-async-storage/async-storage

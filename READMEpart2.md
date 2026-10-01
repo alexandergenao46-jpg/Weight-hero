@@ -2,8 +2,11 @@ git add .
 git commit -m "Describe your changes"
 git push
 
-npx.cmd expo start -type in terminal to start porgram
-w -next to open web
+To start expo:
+npx.cmd expo start -c
+
+To open web:
+w
 
 install:
 npx expo install expo-sqlite

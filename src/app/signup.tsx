@@ -1,25 +1,22 @@
-import { useState } from 'react';
-
-import {
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
-} from 'react-native';
-
-import { router } from 'expo-router';
-
 import { supabase } from '@/services/supabase';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
 export default function Signup() {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] =
-    useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   const [errorMessage, setErrorMessage] = useState('');
   const [message, setMessage] = useState('');
@@ -42,9 +39,7 @@ export default function Signup() {
     }
 
     if (password.length < 6) {
-      setErrorMessage(
-        'Password must contain at least 6 characters.'
-      );
+      setErrorMessage('Password must contain at least 6 characters.');
       return;
     }
 
@@ -70,10 +65,8 @@ export default function Signup() {
     }
 
     if (data.session) {
-      // Email confirmation is disabled.
       router.replace('/');
     } else {
-      // Email confirmation is enabled.
       setMessage(
         'Account created. Check your email to confirm your account, then sign in.'
       );
@@ -83,114 +76,102 @@ export default function Signup() {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={
-        Platform.OS === 'ios' ? 'padding' : undefined
-      }
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={styles.content}>
-        <Text style={styles.title}>Create Account</Text>
-
-        <Text style={styles.subtitle}>
-          Join Weight Hero
-        </Text>
-
-        <View style={styles.form}>
-          <View>
-            <Text style={styles.label}>Username:</Text>
-
-            <TextInput
-              style={styles.input}
-              value={username}
-              onChangeText={setUsername}
-              placeholder="Enter a username"
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-          </View>
-
-          <View>
-            <Text style={styles.label}>Email:</Text>
-
-            <TextInput
-              style={styles.input}
-              value={email}
-              onChangeText={setEmail}
-              placeholder="Enter your email"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="email"
-            />
-          </View>
-
-          <View>
-            <Text style={styles.label}>Password:</Text>
-
-            <TextInput
-              style={styles.input}
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Enter a password"
-              secureTextEntry
-              autoCapitalize="none"
-              autoComplete="new-password"
-            />
-          </View>
-
-          <View>
-            <Text style={styles.label}>
-              Confirm Password:
-            </Text>
-
-            <TextInput
-              style={styles.input}
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              placeholder="Enter password again"
-              secureTextEntry
-              autoCapitalize="none"
-              onSubmitEditing={handleSignup}
-              returnKeyType="go"
-            />
-          </View>
-
-          {errorMessage ? (
-            <Text style={styles.errorText}>
-              {errorMessage}
-            </Text>
-          ) : null}
-
-          {message ? (
-            <Text style={styles.successText}>
-              {message}
-            </Text>
-          ) : null}
-
-          <Pressable
-            onPress={handleSignup}
-            disabled={loading}
-            style={({ pressed }) => [
-              styles.button,
-              pressed && styles.buttonPressed,
-              loading && styles.buttonDisabled,
-            ]}
-          >
-            <Text style={styles.buttonText}>
-              {loading
-                ? 'Creating Account...'
-                : 'Create Account'}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push('/login')}
-          >
-            <Text style={styles.link}>
-              Already have an account? Sign In
-            </Text>
-          </Pressable>
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        {/* Top Banner */}
+        <View style={styles.bannerContainer}>
+          <View style={styles.bannerBorderLine} />
+          <View style={styles.bannerBlueLine} />
         </View>
-      </View>
+
+        <View style={styles.content}>
+          {/* Main Title */}
+          <Text style={styles.mainTitle}>Register</Text>
+
+          {/* Green Card Box */}
+          <View style={styles.greenCard}>
+            <View style={styles.inputShadow}>
+              <TextInput
+                style={styles.input}
+                value={username}
+                onChangeText={setUsername}
+                placeholder="Username..."
+                placeholderTextColor="#999"
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+            </View>
+
+            <View style={styles.inputShadow}>
+              <TextInput
+                style={styles.input}
+                value={email}
+                onChangeText={setEmail}
+                placeholder="Email..."
+                placeholderTextColor="#999"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+              />
+            </View>
+
+            <View style={styles.inputShadow}>
+              <TextInput
+                style={styles.input}
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Password..."
+                placeholderTextColor="#999"
+                secureTextEntry
+                autoCapitalize="none"
+                autoComplete="new-password"
+              />
+            </View>
+
+            <View style={styles.inputShadow}>
+              <TextInput
+                style={styles.input}
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                placeholder="Confirm Password..."
+                placeholderTextColor="#999"
+                secureTextEntry
+                autoCapitalize="none"
+                onSubmitEditing={handleSignup}
+                returnKeyType="go"
+              />
+            </View>
+
+            {errorMessage ? (
+              <Text style={styles.errorText}>{errorMessage}</Text>
+            ) : null}
+
+            {message ? (
+              <Text style={styles.successText}>{message}</Text>
+            ) : null}
+
+            <TouchableOpacity
+              onPress={handleSignup}
+              disabled={loading}
+              style={[styles.signupButton, loading && styles.buttonDisabled]}
+            >
+              <Text style={styles.signupButtonText}>
+                {loading ? 'CREATING ACCOUNT...' : 'REGISTER'}
+              </Text>
+            </TouchableOpacity>
+
+            <View style={styles.footerLinksContainer}>
+              <TouchableOpacity onPress={() => router.push('/login')}>
+                <Text style={styles.footerLinkText}>
+                  Already have an account? Sign In
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
@@ -198,77 +179,113 @@ export default function Signup() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
+  content: {
+    flex: 1,
+    padding: 20,
+    marginTop: -20,
+    alignItems: 'center',
     justifyContent: 'center',
   },
-
-  content: {
-    padding: 40,
+  bannerContainer: {
     width: '100%',
-    maxWidth: 400,
-    alignSelf: 'center',
+    height: 120,
+    backgroundColor: '#E5E9EC',
+    borderBottomWidth: 1,
+    borderColor: '#CCC',
   },
-
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-    marginBottom: 5,
+  bannerBorderLine: {
+    width: '100%',
+    height: 3,
+    backgroundColor: '#CCC',
+    marginTop: 40,
   },
-
-  subtitle: {
-    fontSize: 16,
-    marginBottom: 20,
+  bannerBlueLine: {
+    width: '100%',
+    height: 15,
+    backgroundColor: '#98CAF9',
+    marginTop: 10,
   },
-
-  form: {
-    gap: 15,
+  mainTitle: {
+    fontSize: 50,
+    fontWeight: '900',
+    color: '#34A853',
+    marginBottom: -45,
+    zIndex: 10,
+    textAlign: 'center',
   },
-
-  label: {
-    marginBottom: 5,
-    fontWeight: '500',
+  greenCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: '#BCF16E',
+    borderRadius: 20,
+    padding: 25,
+    paddingTop: 35,
+    gap: 12,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 4,
   },
-
+  inputShadow: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#BBB',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+    elevation: 3,
+  },
   input: {
     width: '100%',
-    padding: 10,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 4,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    fontSize: 16,
+    color: '#333333',
   },
-
   errorText: {
-    color: '#b00020',
-  },
-
+    color: '#D32F2F',
+    fontSize: 14,
+    textAlign: 'center',
+    },
   successText: {
     color: '#155724',
+    fontSize: 14,
+    textAlign: 'center',
   },
-
-  button: {
+  signupButton: {
+    width: '100%',
     padding: 12,
-    backgroundColor: '#007bff',
-    borderRadius: 4,
+    backgroundColor: '#1E293B',
+    borderRadius: 10,
     alignItems: 'center',
+    marginTop: 5,
   },
-
-  buttonPressed: {
-    opacity: 0.8,
-  },
-
   buttonDisabled: {
     opacity: 0.6,
   },
-
-  buttonText: {
-    color: '#fff',
+  signupButtonText: {
+    color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
   },
-
-  link: {
-    color: '#007bff',
-    textAlign: 'center',
+  footerLinksContainer: {
+    width: '100%',
+    alignItems: 'center',
     marginTop: 5,
+  },
+  footerLinkText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#34A853',
   },
 });

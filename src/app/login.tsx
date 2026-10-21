@@ -1,42 +1,36 @@
+import { supabase } from '@/services/supabase';
+import { router } from 'expo-router';
 import { useState } from 'react';
-
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
 } from 'react-native';
 
-import { router } from 'expo-router';
-
-import { supabase } from '@/services/supabase';
-
-export default function Login() {
+export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-
   const [errorMessage, setErrorMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
     if (!email.trim() || !password) {
-      setErrorMessage(
-        'Please enter your email and password.'
-      );
+      setErrorMessage('Please fill in all fields.');
       return;
     }
 
     setLoading(true);
     setErrorMessage('');
 
-    const { error } =
-      await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
 
     setLoading(false);
 
@@ -45,84 +39,90 @@ export default function Login() {
       return;
     }
 
+    // Successfully logged in, navigate into the app
     router.replace('/');
   };
 
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={
-        Platform.OS === 'ios' ? 'padding' : undefined
-      }
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={styles.content}>
-        <Text style={styles.title}>Weight Hero</Text>
-
-        <Text style={styles.subtitle}>
-          Sign in to your account
-        </Text>
-
-        <View style={styles.form}>
-          <View>
-            <Text style={styles.label}>Email:</Text>
-
-            <TextInput
-              style={styles.input}
-              value={email}
-              onChangeText={setEmail}
-              placeholder="Enter your email"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="email"
-            />
-          </View>
-
-          <View>
-            <Text style={styles.label}>Password:</Text>
-
-            <TextInput
-              style={styles.input}
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Enter your password"
-              secureTextEntry
-              autoCapitalize="none"
-              autoComplete="password"
-              onSubmitEditing={handleLogin}
-              returnKeyType="go"
-            />
-          </View>
-
-          {errorMessage ? (
-            <Text style={styles.errorText}>
-              {errorMessage}
-            </Text>
-          ) : null}
-
-          <Pressable
-            onPress={handleLogin}
-            disabled={loading}
-            style={({ pressed }) => [
-              styles.button,
-              pressed && styles.buttonPressed,
-              loading && styles.buttonDisabled,
-            ]}
-          >
-            <Text style={styles.buttonText}>
-              {loading ? 'Signing In...' : 'Sign In'}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push('/signup')}
-          >
-            <Text style={styles.link}>
-              Don't have an account? Create one
-            </Text>
-          </Pressable>
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        {/* Top Banner (Grey/Light Blue Header) */}
+        <View style={styles.bannerContainer}>
+          <View style={styles.bannerBorderLine} />
+          <View style={styles.bannerBlueLine} />
         </View>
-      </View>
+
+        <View style={styles.content}>
+          {/* Title: Login */}
+          <Text style={styles.mainTitle}>Login</Text>
+
+          {/* The Green Container Box */}
+          <View style={styles.greenCard}>
+            {/* Email Input Field */}
+            <View style={styles.inputShadow}>
+              <TextInput
+                style={styles.input}
+                value={email}
+                onChangeText={setEmail}
+                placeholder="Email..."
+                placeholderTextColor="#999"
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="email-address"
+                autoComplete="email"
+              />
+            </View>
+
+            {/* Password Input Field */}
+            <View style={styles.inputShadow}>
+              <TextInput
+                style={styles.input}
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Password..."
+                placeholderTextColor="#999"
+                secureTextEntry={true}
+                autoCapitalize="none"
+                autoComplete="password"
+                onSubmitEditing={handleLogin}
+                returnKeyType="go"
+              />
+            </View>
+
+            {errorMessage ? (
+              <Text style={styles.errorText}>{errorMessage}</Text>
+            ) : null}
+
+            {/* Action Button */}
+            <TouchableOpacity 
+              style={[styles.loginButton, loading && styles.buttonDisabled]} 
+              onPress={handleLogin}
+              disabled={loading}
+            >
+              <Text style={styles.loginButtonText}>
+                {loading ? 'LOGGING IN...' : 'LOG IN'}
+              </Text>
+            </TouchableOpacity>
+
+            {/* Bottom links: Register & Forgot Password */}
+            <View style={styles.footerLinksContainer}>
+              <TouchableOpacity onPress={() => router.push('/signup')}>
+                <Text style={styles.footerLinkText}>Register</Text>
+              </TouchableOpacity>
+
+             <TouchableOpacity onPress={() => {
+  console.log('Forgot password clicked!');
+  router.push('/forgot-password');
+}}>
+  <Text style={styles.footerLinkText}>forgot password</Text>
+</TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
@@ -130,73 +130,117 @@ export default function Login() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
+  content: {
+    flex: 1,
+    padding: 20,
+    marginTop: -20,
+    alignItems: 'center',
     justifyContent: 'center',
   },
-
-  content: {
-    padding: 40,
+  // --- Header/Banner Styles ---
+  bannerContainer: {
     width: '100%',
-    maxWidth: 400,
-    alignSelf: 'center',
+    height: 120,
+    backgroundColor: '#E5E9EC',
+    borderBottomWidth: 1,
+    borderColor: '#CCC',
   },
-
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-    marginBottom: 5,
+  bannerBorderLine: {
+    width: '100%',
+    height: 3,
+    backgroundColor: '#CCC',
+    marginTop: 40,
   },
-
-  subtitle: {
-    fontSize: 16,
-    marginBottom: 20,
+  bannerBlueLine: {
+    width: '100%',
+    height: 15,
+    backgroundColor: '#98CAF9',
+    marginTop: 10,
   },
-
-  form: {
-    gap: 15,
+  // --- Text Styles ---
+  mainTitle: {
+    fontSize: 50,
+    fontWeight: '900',
+    color: '#34A853',
+    marginBottom: -45, // Much larger negative margin to pull it down into the box
+    zIndex: 10,         // Keeps it layered cleanly on top
+    textAlign: 'center',
   },
-
-  label: {
-    marginBottom: 5,
-    fontWeight: '500',
+  // --- Main Green Card Styles ---
+  greenCard: {
+    width: '100%',
+    maxWidth: 380,
+    aspectRatio: 1.0,
+    backgroundColor: '#BCF16E',
+    borderRadius: 20,
+    padding: 25,
+    paddingTop: 30,
+    gap: 12,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 4,
   },
-
+  // --- Input Styles ---
+  inputShadow: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#BBB',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+    elevation: 3,
+  },
   input: {
     width: '100%',
-    padding: 10,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 4,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    fontSize: 16,
+    color: '#333333',
   },
-
   errorText: {
-    color: '#b00020',
+    color: '#D32F2F',
+    fontSize: 14,
+    textAlign: 'center',
   },
-
-  button: {
+  // --- Login Button Styles ---
+  loginButton: {
+    width: '100%',
     padding: 12,
-    backgroundColor: '#007bff',
-    borderRadius: 4,
+    backgroundColor: '#1E293B',
+    borderRadius: 10,
     alignItems: 'center',
+    marginTop: 5,
   },
-
-  buttonPressed: {
-    opacity: 0.8,
-  },
-
   buttonDisabled: {
     opacity: 0.6,
   },
-
-  buttonText: {
-    color: '#fff',
+  loginButtonText: {
+    color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
   },
-
-  link: {
-    color: '#007bff',
-    textAlign: 'center',
+  // --- Bottom Links Styles ---
+  footerLinksContainer: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
     marginTop: 5,
+  },
+  footerLinkText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#34A853',
   },
 });

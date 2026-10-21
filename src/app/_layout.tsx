@@ -1,37 +1,29 @@
+import { supabase } from '@/services/supabase';
+import type { Session } from '@supabase/supabase-js';
+import {
+  Stack,
+  router,
+  useSegments,
+} from 'expo-router';
 import { useEffect, useState } from 'react';
-
 import {
   ActivityIndicator,
   StyleSheet,
   View,
 } from 'react-native';
 
-import {
-  Stack,
-  router,
-  useSegments,
-} from 'expo-router';
-
-import type { Session } from '@supabase/supabase-js';
-
-import { supabase } from '@/services/supabase';
-
 export default function RootLayout() {
-  const [session, setSession] =
-    useState<Session | null>(null);
-
+  const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
   const segments = useSegments();
 
   useEffect(() => {
-    // Check for an existing login when app starts
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setLoading(false);
     });
 
-    // Listen for login/logout changes
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(
@@ -53,19 +45,20 @@ export default function RootLayout() {
 
     const currentRoute = segments[0];
 
+    // Include forgot-password and reset-password as valid unauthenticated screens
     const onAuthScreen =
       currentRoute === 'login' ||
-      currentRoute === 'signup';
+      currentRoute === 'signup' ||
+      currentRoute === 'forgot-password' ||
+      currentRoute === 'reset-password';
 
-    // Not logged in:
-    // force the user to the login page
+    // Not logged in: force the user to the login page (unless on an auth/recovery screen)
     if (!session && !onAuthScreen) {
       router.replace('/login');
       return;
     }
 
-    // Already logged in:
-    // don't allow them to stay on login/signup
+    // Already logged in: don't allow them to stay on login/signup/forgot/reset
     if (session && onAuthScreen) {
       router.replace('/');
     }
@@ -93,6 +86,22 @@ export default function RootLayout() {
         name="signup"
         options={{
           title: 'Create Account',
+          headerShown: false,
+        }}
+      />
+
+      <Stack.Screen
+        name="forgot-password"
+        options={{
+          title: 'Forgot Password',
+          headerShown: false,
+        }}
+      />
+
+      <Stack.Screen
+        name="reset-password"
+        options={{
+          title: 'Reset Password',
           headerShown: false,
         }}
       />

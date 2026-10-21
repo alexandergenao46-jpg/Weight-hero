@@ -1,10 +1,20 @@
 git add .
-git commit -m "Describe your changes"
-git push
+git commit -m "Update login work"
+git push origin login-work
 
-npx.cmd expo start -type in terminal to start porgram
-w -next to open web
+run
+npx.cmd expo install @react-native-async-storage/async-storage
 
+To start expo:
+npx.cmd expo start -c
+
+To open web:
+w
+
+install:
+npx expo install expo-sqlite
+
+Create in Root:
 .env.local
 
 EXPO_PUBLIC_SUPABASE_URL=https://jozgpxkbyvmoucodgwit.supabase.co

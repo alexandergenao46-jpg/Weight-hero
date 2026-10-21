@@ -1,6 +1,6 @@
 git add .
-git commit -m "Describe your changes"
-git push
+git commit -m "Update login work"
+git push origin login-work
 
 run
 npx.cmd expo install @react-native-async-storage/async-storage
@@ -35,4 +35,4 @@ Use GitHub branches so we do not overwrite each other’s work. Instead of every
 
 4. Create a branch before working
 
-Make reusable components instead of copying the same code everywhere. If we use the same type of button, exercise card, header, or set row on several screens, we should make it once as a component and reuse it. For example, instead of designing a "Start Workout" style button separately on five pages, we could have one WorkoutButton.tsx component. Then if we change the design later, we only have to change it once.
+Make reusable components instead of copying the same code everywhere. If we use the same type of button, exercise card, header, or set row on several screens, we s hould make it once as a component and reuse it. For example, instead of designing a "Start Workout" style button separately on five pages, we could have one WorkoutButton.tsx component. Then if we change the design later, we only have to change it once.

@@ -104,12 +104,6 @@ export default function RootLayout() {
         }}
       />
 
-      <Stack.Screen
-        name="workout"
-        options={{
-          title: 'Workout',
-        }}
-      />
     </Stack>
   );
 }

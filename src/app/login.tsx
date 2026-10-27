@@ -15,6 +15,7 @@ import {
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -77,19 +78,28 @@ export default function LoginScreen() {
             </View>
 
             {/* Password Input Field */}
-            <View style={styles.inputShadow}>
+                        <View style={styles.inputShadow}>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { paddingRight: 60 }]}
                 value={password}
                 onChangeText={setPassword}
                 placeholder="Password..."
                 placeholderTextColor="#999"
-                secureTextEntry={true}
+                secureTextEntry={!showPassword}
                 autoCapitalize="none"
+                autoCorrect={false}
                 autoComplete="password"
                 onSubmitEditing={handleLogin}
                 returnKeyType="go"
               />
+              <TouchableOpacity
+                onPress={() => setShowPassword((prev) => !prev)}
+                style={{ position: 'absolute', right: 12, top: 0, bottom: 0, justifyContent: 'center' }}
+              >
+                <Text style={{ color: '#34A853', fontWeight: '600' }}>
+                  {showPassword ? 'Hide' : 'Show'}
+                </Text>
+              </TouchableOpacity>
             </View>
 
             {errorMessage ? (

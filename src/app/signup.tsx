@@ -18,6 +18,9 @@ export default function Signup() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
+  const [showPassword, setShowPassword] = useState(false);   // <-- added to toggle password visibility
+  const [showConfirm, setShowConfirm] = useState(false);     // <-- added to toggle confirm password visibility
+  
   const [errorMessage, setErrorMessage] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -116,32 +119,51 @@ export default function Signup() {
                 autoComplete="email"
               />
             </View>
-
-            <View style={styles.inputShadow}>
+            
+                      <View style={styles.inputShadow}>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { paddingRight: 60 }]}
                 value={password}
                 onChangeText={setPassword}
                 placeholder="Password..."
                 placeholderTextColor="#999"
-                secureTextEntry
+                secureTextEntry={!showPassword}
                 autoCapitalize="none"
+                autoCorrect={false}
                 autoComplete="new-password"
               />
+              <TouchableOpacity
+                onPress={() => setShowPassword((prev) => !prev)}
+                style={{ position: 'absolute', right: 12, top: 0, bottom: 0, justifyContent: 'center' }}
+              >
+                <Text style={{ color: '#34A853', fontWeight: '600' }}>
+                  {showPassword ? 'Hide' : 'Show'}
+                </Text>
+              </TouchableOpacity>
             </View>
+            
 
             <View style={styles.inputShadow}>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { paddingRight: 60 }]}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 placeholder="Confirm Password..."
                 placeholderTextColor="#999"
-                secureTextEntry
+                secureTextEntry={!showConfirm}
                 autoCapitalize="none"
+                autoCorrect={false}
                 onSubmitEditing={handleSignup}
                 returnKeyType="go"
               />
+              <TouchableOpacity
+                onPress={() => setShowConfirm((prev) => !prev)}
+                style={{ position: 'absolute', right: 12, top: 0, bottom: 0, justifyContent: 'center' }}
+              >
+                <Text style={{ color: '#34A853', fontWeight: '600' }}>
+                  {showConfirm ? 'Hide' : 'Show'}
+                </Text>
+              </TouchableOpacity>
             </View>
 
             {errorMessage ? (

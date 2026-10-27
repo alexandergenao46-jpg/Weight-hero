@@ -1,75 +1,120 @@
 import { supabase } from '@/services/supabase';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+
 import {
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 
 export default function ResetPasswordScreen() {
-  const params = useLocalSearchParams<{ email?: string }>();
-
-  const [email, setEmail] = useState(params.email || '');
-  const [token, setToken] = useState(''); // The code sent to email
   const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+
   const [errorMessage, setErrorMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [recoveryReady, setRecoveryReady] = useState(false);
+
+  useEffect(() => {
+    const checkRecoverySession = async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (session) {
+        setRecoveryReady(true);
+      }
+
+      setCheckingSession(false);
+    };
+
+    checkRecoverySession();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY' && session) {
+        setRecoveryReady(true);
+        setCheckingSession(false);
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
+
   const handleUpdatePassword = async () => {
-    if (!email.trim() || !token.trim() || !newPassword) {
-      setErrorMessage('Please fill in all fields.');
+    if (!newPassword || !confirmPassword) {
+      setErrorMessage('Please fill in both password fields.');
       return;
     }
 
     if (newPassword.length < 6) {
-      setErrorMessage('Password must be at least 6 characters.');
+      setErrorMessage(
+        'Password must be at least 6 characters.'
+      );
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setErrorMessage('Passwords do not match.');
       return;
     }
 
     setLoading(true);
     setErrorMessage('');
 
-    // 1. Verify OTP code from email
-    const { error: verifyError } = await supabase.auth.verifyOtp({
-      email: email.trim(),
-      token: token.trim(),
-      type: 'recovery',
-    });
-
-    if (verifyError) {
-      setLoading(false);
-      setErrorMessage(verifyError.message);
-      return;
-    }
-
-    // 2. Set new password in Supabase
-    const { error: updateError } = await supabase.auth.updateUser({
+    const { error } = await supabase.auth.updateUser({
       password: newPassword,
     });
 
-    setLoading(false);
-
-    if (updateError) {
-      setErrorMessage(updateError.message);
+    if (error) {
+      setLoading(false);
+      setErrorMessage(error.message);
       return;
     }
 
-    // Password updated! Send back to login screen
+    // End the recovery session after changing password
+    await supabase.auth.signOut();
+
+    setLoading(false);
+
     router.replace('/login');
   };
+
+  if (checkingSession) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" />
+
+        <Text style={styles.loadingText}>
+          Verifying reset link...
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={
+        Platform.OS === 'ios' ? 'padding' : undefined
+      }
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Top Banner */}
         <View style={styles.bannerContainer}>
           <View style={styles.bannerBorderLine} />
@@ -77,66 +122,76 @@ export default function ResetPasswordScreen() {
         </View>
 
         <View style={styles.content}>
-          {/* Main Title */}
           <Text style={styles.mainTitle}>Reset</Text>
 
-          {/* Green Card Box */}
           <View style={styles.greenCard}>
-            {/* Email Field */}
-            <View style={styles.inputShadow}>
-              <TextInput
-                style={styles.input}
-                value={email}
-                onChangeText={setEmail}
-                placeholder="Email..."
-                placeholderTextColor="#999"
-                autoCapitalize="none"
-                keyboardType="email-address"
-              />
-            </View>
+            {recoveryReady ? (
+              <>
+                {/* New Password */}
+                <View style={styles.inputShadow}>
+                  <TextInput
+                    style={styles.input}
+                    value={newPassword}
+                    onChangeText={setNewPassword}
+                    placeholder="New password..."
+                    placeholderTextColor="#999"
+                    secureTextEntry
+                    autoCapitalize="none"
+                  />
+                </View>
 
-            {/* Code Field */}
-            <View style={styles.inputShadow}>
-              <TextInput
-                style={styles.input}
-                value={token}
-                onChangeText={setToken}
-                placeholder="Enter reset code..."
-                placeholderTextColor="#999"
-                keyboardType="number-pad"
-              />
-            </View>
+                {/* Confirm Password */}
+                <View style={styles.inputShadow}>
+                  <TextInput
+                    style={styles.input}
+                    value={confirmPassword}
+                    onChangeText={setConfirmPassword}
+                    placeholder="Confirm password..."
+                    placeholderTextColor="#999"
+                    secureTextEntry
+                    autoCapitalize="none"
+                    onSubmitEditing={handleUpdatePassword}
+                    returnKeyType="go"
+                  />
+                </View>
 
-            {/* New Password Field */}
-            <View style={styles.inputShadow}>
-              <TextInput
-                style={styles.input}
-                value={newPassword}
-                onChangeText={setNewPassword}
-                placeholder="New password..."
-                placeholderTextColor="#999"
-                secureTextEntry
-                autoCapitalize="none"
-              />
-            </View>
+                {errorMessage ? (
+                  <Text style={styles.errorText}>
+                    {errorMessage}
+                  </Text>
+                ) : null}
 
-            {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
+                <TouchableOpacity
+                  style={[
+                    styles.actionButton,
+                    loading && styles.buttonDisabled,
+                  ]}
+                  onPress={handleUpdatePassword}
+                  disabled={loading}
+                >
+                  <Text style={styles.buttonText}>
+                    {loading
+                      ? 'SAVING...'
+                      : 'UPDATE PASSWORD'}
+                  </Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <>
+                <Text style={styles.errorText}>
+                  This reset link is invalid or has expired.
+                </Text>
 
-            <TouchableOpacity
-              style={[styles.actionButton, loading && styles.buttonDisabled]}
-              onPress={handleUpdatePassword}
-              disabled={loading}
-            >
-              <Text style={styles.buttonText}>
-                {loading ? 'SAVING...' : 'UPDATE PASSWORD'}
-              </Text>
-            </TouchableOpacity>
-
-            <View style={styles.footerLinksContainer}>
-              <TouchableOpacity onPress={() => router.push('/login')}>
-                <Text style={styles.footerLinkText}>Back to Login</Text>
-              </TouchableOpacity>
-            </View>
+                <TouchableOpacity
+                  style={styles.actionButton}
+                  onPress={() => router.replace('/login')}
+                >
+                  <Text style={styles.buttonText}>
+                    BACK TO LOGIN
+                  </Text>
+                </TouchableOpacity>
+              </>
+            )}
           </View>
         </View>
       </ScrollView>
@@ -149,9 +204,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
+
   scrollContent: {
     flexGrow: 1,
   },
+
   content: {
     flex: 1,
     padding: 20,
@@ -159,6 +216,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+
   bannerContainer: {
     width: '100%',
     height: 120,
@@ -166,18 +224,21 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderColor: '#CCC',
   },
+
   bannerBorderLine: {
     width: '100%',
     height: 3,
     backgroundColor: '#CCC',
     marginTop: 40,
   },
+
   bannerBlueLine: {
     width: '100%',
     height: 15,
     backgroundColor: '#98CAF9',
     marginTop: 10,
   },
+
   mainTitle: {
     fontSize: 50,
     fontWeight: '900',
@@ -186,17 +247,19 @@ const styles = StyleSheet.create({
     zIndex: 10,
     textAlign: 'center',
   },
+
   greenCard: {
     width: '100%',
     maxWidth: 380,
     backgroundColor: '#BCF16E',
     borderRadius: 20,
     padding: 25,
-    paddingTop: 35,
+    paddingTop: 50,
     gap: 12,
     alignItems: 'center',
     elevation: 4,
   },
+
   inputShadow: {
     width: '100%',
     backgroundColor: '#FFFFFF',
@@ -205,6 +268,7 @@ const styles = StyleSheet.create({
     borderColor: '#BBB',
     elevation: 3,
   },
+
   input: {
     width: '100%',
     paddingVertical: 12,
@@ -212,11 +276,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#333333',
   },
+
   errorText: {
     color: '#D32F2F',
     fontSize: 14,
     textAlign: 'center',
   },
+
   actionButton: {
     width: '100%',
     padding: 12,
@@ -225,22 +291,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 5,
   },
+
   buttonDisabled: {
     opacity: 0.6,
   },
+
   buttonText: {
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '700',
   },
-  footerLinksContainer: {
-    width: '100%',
+
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 5,
+    backgroundColor: '#FFFFFF',
   },
-  footerLinkText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#34A853',
+
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
   },
 });

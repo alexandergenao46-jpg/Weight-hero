@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -101,7 +102,7 @@ export default function WorkoutScreen() {
       <Text style={styles.subtitle}>Exercise Library</Text>
 
       {loading ? (
-        <ActivityIndicator size="large" color="#22c55e" />
+        <ActivityIndicator size="large" color="#34A853" />
       ) : error ? (
         <Text style={styles.error}>Error: {error}</Text>
       ) : (
@@ -142,14 +143,23 @@ export default function WorkoutScreen() {
 
                 {isOpen &&
                   group.items.map((ex) => (
-                    <View key={ex.exercise_id} style={styles.card}>
+                    <TouchableOpacity  key={ex.exercise_id}
+  style={styles.card}
+  activeOpacity={0.7}
+  onPress={() =>
+    router.push({
+      pathname: '/workout-session',
+      params: { name: ex.exercise_name, group: group.muscle },
+    })
+  }
+>
                       <Text style={styles.exerciseName}>
                         {ex.exercise_name}
                       </Text>
                       <Text style={styles.instructions}>
                         {ex.instructions || 'No instructions available.'}
                       </Text>
-                    </View>
+                    </TouchableOpacity>
                   ))}
               </View>
             );
@@ -164,24 +174,24 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: 20,
-    backgroundColor: '#111827',
+    backgroundColor: '#FFFFFF',
   },
   title: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#22c55e',
+    color: '#34A853',
     marginBottom: 5,
   },
   subtitle: {
     fontSize: 20,
-    color: 'white',
+    color: '#333333',
     marginBottom: 20,
   },
   groupWrapper: {
     marginBottom: 12,
   },
   groupHeader: {
-    backgroundColor: '#1f2937',
+    backgroundColor: '#BCF16E',
     paddingVertical: 12,
     paddingLeft: 18,
     paddingRight: 12,
@@ -191,12 +201,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderLeftWidth: 4,
-    borderLeftColor: '#22c55e',
+    borderLeftColor: '#34A853',
   },
-  groupTitle: {
+   groupTitle: {
     fontSize: 22,
     fontWeight: 'bold',
     color: 'white',
+    textShadowColor: '#4B5563',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 4,
   },
   groupCount: {
     fontSize: 13,
@@ -205,7 +218,7 @@ const styles = StyleSheet.create({
   },
   chevron: {
     fontSize: 16,
-    color: '#22c55e',
+    color: '#1E293B',
   },  
   headerRight: {
     flexDirection: 'row',
@@ -216,27 +229,29 @@ const styles = StyleSheet.create({
     width: 128,
     height: 139,
   },
-  card: {
-    backgroundColor: '#273244',
+    card: {
+    backgroundColor: '#E5E7EB',
     padding: 15,
     borderRadius: 10,
     marginTop: 8,
     marginLeft: 12,
+    borderWidth: 1,
+    borderColor: '#BBB',
   },
   exerciseName: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: 'white',
+    color: '#333333',
   },
   instructions: {
     fontSize: 14,
-    color: '#d1d5db',
+    color: '#555555',
     marginTop: 8,
   },
   error: {
-    color: '#f87171',
+    color: '#D32F2F',
   },
-  empty: {
-    color: 'white',
+    empty: {
+    color: '#333333',
   },
 });

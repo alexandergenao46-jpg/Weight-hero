@@ -146,12 +146,16 @@ export default function WorkoutScreen() {
                     <TouchableOpacity  key={ex.exercise_id}
   style={styles.card}
   activeOpacity={0.7}
-  onPress={() =>
-    router.push({
-      pathname: '/workout-session',
-      params: { name: ex.exercise_name, group: group.muscle },
-    })
-  }
+ onPress={() =>
+  router.push({
+    pathname: '/workout-session',
+    params: {
+      exerciseId: String(ex.exercise_id),
+      name: ex.exercise_name,
+      group: group.muscle,
+    },
+  })
+}
 >
                       <Text style={styles.exerciseName}>
                         {ex.exercise_name}

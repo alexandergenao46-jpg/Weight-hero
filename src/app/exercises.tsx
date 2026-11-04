@@ -1,39 +1,46 @@
-import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import {
+  useActiveWorkout,
+} from '@/contexts/ActiveWorkoutContext';
+
+import {
+  supabase,
+} from '@/services/supabase';
+
+import {
+  router,
+} from 'expo-router';
+
+import {
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+
 import {
   ActivityIndicator,
-  FlatList,
-  Image, //used for gifs
+  Image,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View
+  View,
 } from 'react-native';
-
-import { supabase } from '@/services/supabase';
 
 type Exercise = {
   exercise_id: number;
   exercise_name: string;
   muscle_group: string;
-  instructions: string | null;
+  instructions:
+    | string
+    | null;
 };
 
-const groupGifs: Record<string, any> = {
-  'Upper Chest': require('../../assets/gifs/upperchest.gif'),
-  'Lower Chest': require('../../assets/gifs/lowerchest.gif'),
-  'Front Delts': require('../../assets/gifs/frontdelts.gif'),
-  'Middle Delt': require('../../assets/gifs/middledelt.gif'),
-  'Rear Delt': require('../../assets/gifs/reardelt.gif'),
-  Biceps: require('../../assets/gifs/biceps.gif'),
-  Forearms: require('../../assets/gifs/forearms.gif'),
-  Abs: require('../../assets/gifs/abs.gif'),
-  Obliques: require('../../assets/gifs/obliques.gif'),
-  Traps: require('../../assets/gifs/traps.gif'),
-  'Upper Back': require('../../assets/gifs/upperback.gif'),
+type ExerciseGroup = {
+  muscle: string;
+  items: Exercise[];
 };
 
-const GROUP_ORDER = [
+const muscleOrder = [
   'Upper Chest',
   'Lower Chest',
   'Front Delts',
@@ -47,215 +54,755 @@ const GROUP_ORDER = [
   'Upper Back',
 ];
 
-export default function WorkoutScreen() {
-  const [exercises, setExercises] = useState<Exercise[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+const groupGifs:
+  Record<string, any> = {
+    'Upper Chest': require('../../assets/gifs/upperchest.gif'),
 
+    'Lower Chest': require('../../assets/gifs/lowerchest.gif'),
+
+    'Front Delts': require('../../assets/gifs/frontdelts.gif'),
+
+    'Middle Delt': require('../../assets/gifs/middledelt.gif'),
+
+    'Rear Delt': require('../../assets/gifs/reardelt.gif'),
+
+    Biceps: require('../../assets/gifs/biceps.gif'),
+
+    Forearms: require('../../assets/gifs/forearms.gif'),
+
+    Abs: require('../../assets/gifs/abs.gif'),
+
+    Obliques: require('../../assets/gifs/obliques.gif'),
+
+    Traps: require('../../assets/gifs/traps.gif'),
+
+    'Upper Back': require('../../assets/gifs/upperback.gif'),
+  };
+
+export default function ExercisesScreen() {
+  const {
+    active,
+    startWorkout,
+    addExerciseToWorkout,
+  } =
+    useActiveWorkout();
+
+  const [
+    exercises,
+    setExercises,
+  ] = useState<
+    Exercise[]
+  >([]);
+
+  const [
+    loading,
+    setLoading,
+  ] = useState(true);
+
+  const [
+    errorMessage,
+    setErrorMessage,
+  ] = useState('');
+
+  const [
+    openGroups,
+    setOpenGroups,
+  ] = useState<
+    Record<
+      string,
+      boolean
+    >
+  >({});
+
+  /*
+    Load exercises from Supabase.
+  */
   useEffect(() => {
     async function loadExercises() {
-      const { data, error } = await supabase
-        .from('exercises')
-        .select('exercise_id, exercise_name, muscle_group, instructions')
-        .order('exercise_name');
+      try {
+        setLoading(true);
 
-      if (error) {
-        setError(error.message);
-      } else {
-        setExercises(data ?? []);
+        setErrorMessage('');
+
+        const {
+          data,
+          error,
+        } =
+          await supabase
+            .from(
+              'exercises'
+            )
+            .select(`
+              exercise_id,
+              exercise_name,
+              muscle_group,
+              instructions
+            `)
+            .order(
+              'exercise_name'
+            );
+
+        if (error) {
+          throw error;
+        }
+
+        setExercises(
+          data ?? []
+        );
+      } catch (error) {
+        console.error(
+          'Could not load exercises:',
+          error
+        );
+
+        setErrorMessage(
+          'Could not load the exercise library.'
+        );
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     }
 
     loadExercises();
   }, []);
 
-  // Group exercises by muscle group, sorted alphabetically
-  // Always show the main groups in order, leftovers go to "Other"
-  const groups = useMemo(() => {
-    const map: Record<string, Exercise[]> = {};
-    for (const name of GROUP_ORDER) map[name] = [];
-    map['Other'] = [];
+  /*
+    Convert the flat Supabase
+    exercise list into muscle
+    groups.
+  */
+  const groups =
+    useMemo<
+      ExerciseGroup[]
+    >(() => {
+      const grouped =
+        new Map<
+          string,
+          Exercise[]
+        >();
 
-    for (const ex of exercises) {
-      const match = GROUP_ORDER.find(
-        (name) => name.toLowerCase() === (ex.muscle_group || '').trim().toLowerCase()
+      exercises.forEach(
+        (exercise) => {
+          const muscle =
+            exercise.muscle_group;
+
+          const current =
+            grouped.get(
+              muscle
+            ) ?? [];
+
+          current.push(
+            exercise
+          );
+
+          grouped.set(
+            muscle,
+            current
+          );
+        }
       );
-      map[match ?? 'Other'].push(ex);
-    }
 
-    return [...GROUP_ORDER, 'Other'].map((muscle) => ({
-      muscle,
-      items: map[muscle],
-    }));
-  }, [exercises]);
+      /*
+        Display our known muscle
+        groups in the preferred
+        order first.
+      */
+      const orderedGroups =
+        muscleOrder
+          .filter(
+            (muscle) =>
+              grouped.has(
+                muscle
+              )
+          )
+          .map(
+            (muscle) => ({
+              muscle,
 
-  const toggleGroup = (muscle: string) => {
-    setExpanded((prev) => ({ ...prev, [muscle]: !prev[muscle] }));
+              items:
+                grouped.get(
+                  muscle
+                ) ?? [],
+            })
+          );
+
+      /*
+        If the database later gets
+        a new muscle group that is
+        not in muscleOrder, still
+        display it.
+      */
+      grouped.forEach(
+        (
+          items,
+          muscle
+        ) => {
+          if (
+            !muscleOrder.includes(
+              muscle
+            )
+          ) {
+            orderedGroups.push(
+              {
+                muscle,
+                items,
+              }
+            );
+          }
+        }
+      );
+
+      return orderedGroups;
+    }, [
+      exercises,
+    ]);
+
+  const toggleGroup = (
+    muscle: string
+  ) => {
+    setOpenGroups(
+      (current) => ({
+        ...current,
+
+        [muscle]:
+          !current[
+            muscle
+          ],
+      })
+    );
   };
 
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Weight Hero Pro+</Text>
-      <Text style={styles.subtitle}>Exercise Library</Text>
+  /*
+    Add an exercise to the
+    persistent active workout.
 
-      {loading ? (
-        <ActivityIndicator size="large" color="#34A853" />
-      ) : error ? (
-        <Text style={styles.error}>Error: {error}</Text>
-      ) : (
-        <FlatList
-          data={groups}
-          keyExtractor={(group) => group.muscle}
-          ListEmptyComponent={
-            <Text style={styles.empty}>No exercises found.</Text>
+    If no workout exists yet,
+    start one first.
+  */
+  const handleExercisePress =
+    async (
+      exercise: Exercise
+    ) => {
+      if (!active) {
+        startWorkout();
+      }
+
+      await addExerciseToWorkout(
+        {
+          exercise_id:
+            exercise.exercise_id,
+
+          exercise_name:
+            exercise.exercise_name,
+
+          muscle_group:
+            exercise.muscle_group,
+        }
+      );
+
+      /*
+        Go to the Workout tab.
+
+        ActiveWorkoutContext keeps
+        the session alive while
+        moving between tabs.
+      */
+      router.navigate(
+        '/workout'
+      );
+    };
+
+  if (loading) {
+    return (
+      <View
+        style={
+          styles.center
+        }
+      >
+        <ActivityIndicator
+          size="large"
+          color="#BCF16E"
+        />
+
+        <Text
+          style={
+            styles.loadingText
           }
-          renderItem={({ item: group }) => {
-            const isOpen = !!expanded[group.muscle];
+        >
+          Loading exercises...
+        </Text>
+      </View>
+    );
+  }
 
-            return (
-              <View style={styles.groupWrapper}>
-                <TouchableOpacity
-                  style={styles.groupHeader}
-                  onPress={() => toggleGroup(group.muscle)}
-                  activeOpacity={0.7}
+  return (
+    <ScrollView
+      style={
+        styles.container
+      }
+      contentContainerStyle={
+        styles.content
+      }
+    >
+      <View
+        style={
+          styles.header
+        }
+      >
+        <TouchableOpacity
+          onPress={() =>
+            router.back()
+          }
+        >
+          <Text
+            style={
+              styles.backText
+            }
+          >
+            ← Back
+          </Text>
+        </TouchableOpacity>
+
+        <Text
+          style={
+            styles.title
+          }
+        >
+          Exercise Library
+        </Text>
+
+        <Text
+          style={
+            styles.subtitle
+          }
+        >
+          Choose an exercise to add it to your workout.
+        </Text>
+      </View>
+
+      {active ? (
+        <View
+          style={
+            styles.activeWorkoutNotice
+          }
+        >
+          <Text
+            style={
+              styles.activeWorkoutText
+            }
+          >
+            Workout in progress
+          </Text>
+
+          <Text
+            style={
+              styles.activeWorkoutSubtext
+            }
+          >
+            Selecting an exercise will add it to your current workout.
+          </Text>
+        </View>
+      ) : null}
+
+      {errorMessage ? (
+        <Text
+          style={
+            styles.errorText
+          }
+        >
+          {errorMessage}
+        </Text>
+      ) : null}
+
+      {groups.map(
+        (group) => {
+          const isOpen =
+            !!openGroups[
+              group.muscle
+            ];
+
+          return (
+            <View
+              key={
+                group.muscle
+              }
+              style={
+                styles.groupContainer
+              }
+            >
+              <TouchableOpacity
+                style={
+                  styles.groupHeader
+                }
+                activeOpacity={
+                  0.8
+                }
+                onPress={() =>
+                  toggleGroup(
+                    group.muscle
+                  )
+                }
+              >
+                <View
+                  style={
+                    styles.groupHeaderText
+                  }
                 >
-                  <View>
-                    <Text style={styles.groupTitle}>{group.muscle}</Text>
-                    <Text style={styles.groupCount}>
-                      {group.items.length}{' '}
-                      {group.items.length === 1 ? 'exercise' : 'exercises'}
-                    </Text>
-                  </View>
-                 <View style={styles.headerRight}>
-  <Text style={styles.chevron}>{isOpen ? '▲' : '▼'}</Text>
-  {groupGifs[group.muscle] && (
-    <Image
-      source={groupGifs[group.muscle]}
-      style={styles.groupGif}
-      resizeMode="contain"
-    />
-  )}
-</View>
-                </TouchableOpacity>
+                  <Text
+                    style={
+                      styles.groupTitle
+                    }
+                  >
+                    {
+                      group.muscle
+                    }
+                  </Text>
 
-                {isOpen &&
-                  group.items.map((ex) => (
-                    <TouchableOpacity  key={ex.exercise_id}
-  style={styles.card}
-  activeOpacity={0.7}
- onPress={() =>
-  router.push({
-    pathname: '/workout-session',
-    params: {
-      exerciseId: String(ex.exercise_id),
-      name: ex.exercise_name,
-      group: group.muscle,
-    },
-  })
-}
->
-                      <Text style={styles.exerciseName}>
-                        {ex.exercise_name}
-                      </Text>
-                      <Text style={styles.instructions}>
-                        {ex.instructions || 'No instructions available.'}
+                  <Text
+                    style={
+                      styles.groupCount
+                    }
+                  >
+                    {
+                      group.items
+                        .length
+                    }{' '}
+                    {group.items
+                      .length ===
+                    1
+                      ? 'exercise'
+                      : 'exercises'}
+                  </Text>
+                </View>
+
+                <View
+                  style={
+                    styles.headerRight
+                  }
+                >
+                  <Text
+                    style={
+                      styles.chevron
+                    }
+                  >
+                    {isOpen
+                      ? '▲'
+                      : '▼'}
+                  </Text>
+
+                  {groupGifs[
+                    group.muscle
+                  ] ? (
+                    <Image
+                      source={
+                        groupGifs[
+                          group
+                            .muscle
+                        ]
+                      }
+                      style={
+                        styles.groupGif
+                      }
+                      resizeMode="contain"
+                    />
+                  ) : null}
+                </View>
+              </TouchableOpacity>
+
+              {isOpen &&
+                group.items.map(
+                  (
+                    exercise
+                  ) => (
+                    <TouchableOpacity
+                      key={
+                        exercise.exercise_id
+                      }
+                      style={
+                        styles.card
+                      }
+                      activeOpacity={
+                        0.7
+                      }
+                      onPress={() =>
+                        void handleExercisePress(
+                          exercise
+                        )
+                      }
+                    >
+                      <View
+                        style={
+                          styles.exerciseTextArea
+                        }
+                      >
+                        <Text
+                          style={
+                            styles.exerciseName
+                          }
+                        >
+                          {
+                            exercise.exercise_name
+                          }
+                        </Text>
+
+                        {exercise.instructions ? (
+                          <Text
+                            style={
+                              styles.instructions
+                            }
+                            numberOfLines={
+                              2
+                            }
+                          >
+                            {
+                              exercise.instructions
+                            }
+                          </Text>
+                        ) : null}
+                      </View>
+
+                      <Text
+                        style={
+                          styles.addText
+                        }
+                      >
+                        +
                       </Text>
                     </TouchableOpacity>
-                  ))}
-              </View>
-            );
-          }}
-        />
+                  )
+                )}
+            </View>
+          );
+        }
       )}
-    </View>
+    </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 20,
-    backgroundColor: '#FFFFFF',
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#34A853',
-    marginBottom: 5,
-  },
-  subtitle: {
-    fontSize: 20,
-    color: '#333333',
-    marginBottom: 20,
-  },
-  groupWrapper: {
-    marginBottom: 12,
-  },
-  groupHeader: {
-    backgroundColor: '#BCF16E',
-    paddingVertical: 12,
-    paddingLeft: 18,
-    paddingRight: 12,
-    minHeight: 160,
-    borderRadius: 12,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderLeftWidth: 4,
-    borderLeftColor: '#34A853',
-  },
-   groupTitle: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: 'white',
-    textShadowColor: '#4B5563',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 4,
-  },
-  groupCount: {
-    fontSize: 13,
-    color: '#9ca3af',
-    marginTop: 3,
-  },
-  chevron: {
-    fontSize: 16,
-    color: '#1E293B',
-  },  
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  groupGif: {
-    width: 128,
-    height: 139,
-  },
+const styles =
+  StyleSheet.create({
+    container: {
+      flex: 1,
+
+      backgroundColor:
+        '#282828',
+    },
+
+    content: {
+      padding: 18,
+
+      paddingBottom: 60,
+    },
+
+    center: {
+      flex: 1,
+
+      backgroundColor:
+        '#282828',
+
+      alignItems:
+        'center',
+
+      justifyContent:
+        'center',
+    },
+
+    loadingText: {
+      color: '#FFFFFF',
+
+      marginTop: 12,
+
+      fontSize: 15,
+    },
+
+    header: {
+      marginBottom: 18,
+    },
+
+    backText: {
+      color: '#BCF16E',
+
+      fontSize: 16,
+
+      fontWeight: '700',
+
+      marginBottom: 14,
+    },
+
+    title: {
+      color: '#FFFFFF',
+
+      fontSize: 30,
+
+      fontWeight: '900',
+    },
+
+    subtitle: {
+      color: '#9CA3AF',
+
+      fontSize: 14,
+
+      marginTop: 5,
+    },
+
+    activeWorkoutNotice: {
+      backgroundColor:
+        '#1E293B',
+
+      borderRadius: 12,
+
+      padding: 14,
+
+      marginBottom: 18,
+
+      borderWidth: 1,
+
+      borderColor:
+        '#34A853',
+    },
+
+    activeWorkoutText: {
+      color: '#BCF16E',
+
+      fontSize: 15,
+
+      fontWeight: '900',
+    },
+
+    activeWorkoutSubtext: {
+      color: '#D1D5DB',
+
+      fontSize: 12,
+
+      marginTop: 4,
+    },
+
+    errorText: {
+      color: '#F87171',
+
+      textAlign: 'center',
+
+      marginBottom: 18,
+    },
+
+    groupContainer: {
+      marginBottom: 14,
+    },
+
+    groupHeader: {
+      minHeight: 82,
+
+      backgroundColor:
+        '#BCF16E',
+
+      borderRadius: 12,
+
+      paddingHorizontal: 16,
+
+      paddingVertical: 10,
+
+      flexDirection:
+        'row',
+
+      alignItems:
+        'center',
+
+      justifyContent:
+        'space-between',
+    },
+
+    groupHeaderText: {
+      flex: 1,
+    },
+
+    groupTitle: {
+      color: '#1E293B',
+
+      fontSize: 20,
+
+      fontWeight: '900',
+    },
+
+    groupCount: {
+      color: '#374151',
+
+      fontSize: 12,
+
+      fontWeight: '600',
+
+      marginTop: 4,
+    },
+
+    headerRight: {
+      flexDirection:
+        'row',
+
+      alignItems:
+        'center',
+
+      gap: 12,
+    },
+
+    chevron: {
+      color: '#1E293B',
+
+      fontSize: 15,
+
+      fontWeight: '900',
+    },
+
+    groupGif: {
+      width: 65,
+
+      height: 65,
+    },
+
     card: {
-    backgroundColor: '#E5E7EB',
-    padding: 15,
-    borderRadius: 10,
-    marginTop: 8,
-    marginLeft: 12,
-    borderWidth: 1,
-    borderColor: '#BBB',
-  },
-  exerciseName: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333333',
-  },
-  instructions: {
-    fontSize: 14,
-    color: '#555555',
-    marginTop: 8,
-  },
-  error: {
-    color: '#D32F2F',
-  },
-    empty: {
-    color: '#333333',
-  },
-});
+      backgroundColor:
+        '#1E293B',
+
+      borderRadius: 10,
+
+      padding: 15,
+
+      marginTop: 8,
+
+      flexDirection:
+        'row',
+
+      alignItems:
+        'center',
+    },
+
+    exerciseTextArea: {
+      flex: 1,
+
+      paddingRight: 12,
+    },
+
+    exerciseName: {
+      color: '#FFFFFF',
+
+      fontSize: 16,
+
+      fontWeight: '800',
+    },
+
+    instructions: {
+      color: '#9CA3AF',
+
+      fontSize: 12,
+
+      lineHeight: 17,
+
+      marginTop: 5,
+    },
+
+    addText: {
+      color: '#BCF16E',
+
+      fontSize: 28,
+
+      fontWeight: '900',
+    },
+  });

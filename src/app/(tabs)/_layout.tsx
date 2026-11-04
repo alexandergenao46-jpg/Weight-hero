@@ -1,70 +1,56 @@
-
-import { DefaultTheme, Tabs, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { Text } from 'react-native';
-
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-
-SplashScreen.preventAutoHideAsync();
+import { Tabs } from 'expo-router';
 
 export default function TabLayout() {
   return (
-    <ThemeProvider value={DefaultTheme}>
-      <AnimatedSplashOverlay />
+    <Tabs
+      screenOptions={{
+        headerShown: false,
 
-      <Tabs
-        screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: '#4ade80',
-          tabBarInactiveTintColor: '#9ca3af',
-          tabBarStyle: {
-            backgroundColor: '#111827',
-            borderTopColor: '#374151',
-            height: 65,
-            paddingTop: 5,
-          },
-          tabBarLabelStyle: {
-            fontSize: 12,
-            fontWeight: 'bold',
-          },
+        tabBarActiveTintColor: '#BCF16E',
+        tabBarInactiveTintColor: '#9CA3AF',
+
+        tabBarStyle: {
+          backgroundColor: '#1E293B',
+          borderTopColor: '#374151',
+          borderTopWidth: 1,
+          height: 65,
+          paddingTop: 6,
+          paddingBottom: 8,
+        },
+
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: '700',
+        },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Home',
         }}
-      >
-        {/* HOME */}
-        <Tabs.Screen
-          name="index"
-          options={{
-            title: 'Home',
-            tabBarIcon: () => <Text>🏠</Text>,
-          }}
-        />
+      />
 
-        {/* WORKOUT */}
-        <Tabs.Screen
-          name="workout"
-          options={{
-            title: 'Workout',
-            tabBarIcon: () => <Text>💪</Text>,
-          }}
-        />
+      <Tabs.Screen
+        name="workout"
+        options={{
+          title: 'Workout',
+        }}
+      />
 
-        {/* STATS */}
-        <Tabs.Screen
-          name="HistoryScreen"
-          options={{
-            title: 'Stats',
-            tabBarIcon: () => <Text>📊</Text>,
-          }}
-        />
+      <Tabs.Screen
+        name="HistoryScreen"
+        options={{
+          title: 'Stats',
+        }}
+      />
 
-        {/* PROFILE */}
-        <Tabs.Screen
-          name="Profile"
-          options={{
-            title: 'Profile',
-            tabBarIcon: () => <Text>👤</Text>,
-          }}
-        />
-      </Tabs>
-    </ThemeProvider>
+      <Tabs.Screen
+        name="Profile"
+        options={{
+          title: 'Profile',
+        }}
+      />
+    </Tabs>
   );
 }

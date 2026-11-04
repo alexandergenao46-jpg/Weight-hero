@@ -21,26 +21,57 @@ export default function RootLayout() {
   const [session, setSession] =
     useState<Session | null>(null);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] =
+    useState(true);
 
   const segments = useSegments();
 
   useEffect(() => {
-    // Check for an existing login when app starts
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setLoading(false);
-    });
+    /*
+      Check for an existing login
+      when the app starts.
+    */
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        setSession(
+          data.session
+        );
 
-    // Listen for login/logout changes
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(
-      (_event, newSession) => {
-        setSession(newSession);
         setLoading(false);
-      }
-    );
+      });
+
+    /*
+      Listen for authentication
+      changes including:
+
+      - login
+      - logout
+      - password recovery
+      - session changes
+    */
+    const {
+      data: {
+        subscription,
+      },
+    } =
+      supabase.auth.onAuthStateChange(
+        (
+          event,
+          newSession
+        ) => {
+          console.log(
+            'Auth event:',
+            event
+          );
+
+          setSession(
+            newSession
+          );
+
+          setLoading(false);
+        }
+      );
 
     return () => {
       subscription.unsubscribe();
@@ -52,70 +83,160 @@ export default function RootLayout() {
       return;
     }
 
-    const currentRoute = segments[0];
+    const currentRoute =
+      segments[0];
 
-    const onAuthScreen =
+    /*
+      Routes that users are allowed
+      to visit without being logged in.
+    */
+    const isPublicAuthScreen =
       currentRoute === 'login' ||
-      currentRoute === 'signup';
+      currentRoute === 'signup' ||
+      currentRoute ===
+        'forgot-password';
 
-    // Not logged in:
-    // force the user to the login page
-    if (!session && !onAuthScreen) {
-      router.replace('/login');
+    /*
+      reset-password must be handled
+      separately.
+
+      Supabase password recovery can
+      create a temporary authenticated
+      session, so we do not want the
+      normal logged-in redirect to kick
+      the user away from this screen.
+    */
+    const isResetPasswordScreen =
+      currentRoute ===
+      'reset-password';
+
+    /*
+      Logged OUT:
+
+      Protect the normal app,
+      but allow the authentication
+      and password recovery screens.
+    */
+    if (
+      !session &&
+      !isPublicAuthScreen &&
+      !isResetPasswordScreen
+    ) {
+      router.replace(
+        '/login'
+      );
+
       return;
     }
 
-    // Already logged in:
-    // don't allow them to stay on login/signup
-    if (session && onAuthScreen) {
+    /*
+      Logged IN:
+
+      Do not let normal authenticated
+      users stay on Login, Signup, or
+      Forgot Password.
+
+      reset-password is intentionally
+      NOT included here.
+    */
+    if (
+      session &&
+      isPublicAuthScreen
+    ) {
       router.replace('/');
+
+      return;
     }
-  }, [session, loading, segments]);
+  }, [
+    session,
+    loading,
+    segments,
+  ]);
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" />
+      <View
+        style={
+          styles.loadingContainer
+        }
+      >
+        <ActivityIndicator
+          size="large"
+          color="#BCF16E"
+        />
       </View>
     );
   }
 
   return (
-  <ActiveWorkoutProvider key={session?.user.id ?? 'signed-out'}>
-    <Stack>
-      <Stack.Screen
-        name="login"
-        options={{
-          title: 'Login',
+    <ActiveWorkoutProvider
+      key={
+        session?.user.id ??
+        'signed-out'
+      }
+    >
+      <Stack
+        screenOptions={{
           headerShown: false,
         }}
-      />
+      >
+        <Stack.Screen
+          name="login"
+          options={{
+            title: 'Login',
+            headerShown: false,
+          }}
+        />
 
-      <Stack.Screen
-        name="signup"
-        options={{
-          title: 'Create Account',
-          headerShown: false,
-        }}
-      />
+        <Stack.Screen
+          name="signup"
+          options={{
+            title: 'Create Account',
+            headerShown: false,
+          }}
+        />
 
-      <Stack.Screen
-        name="(tabs)"
-        options={{
-          headerShown: false,
-        }}
-      />
+        <Stack.Screen
+          name="forgot-password"
+          options={{
+            title:
+              'Forgot Password',
+            headerShown: false,
+          }}
+        />
 
-        </Stack>
-  </ActiveWorkoutProvider>
-  
+        <Stack.Screen
+          name="reset-password"
+          options={{
+            title:
+              'Reset Password',
+            headerShown: false,
+          }}
+        />
+
+        <Stack.Screen
+          name="(tabs)"
+          options={{
+            headerShown: false,
+          }}
+        />
+      </Stack>
+    </ActiveWorkoutProvider>
   );
 }
 
-const styles = StyleSheet.create({
-  loadingContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-})
+const styles =
+  StyleSheet.create({
+    loadingContainer: {
+      flex: 1,
+
+      alignItems:
+        'center',
+
+      justifyContent:
+        'center',
+
+      backgroundColor:
+        '#282828',
+    },
+  });

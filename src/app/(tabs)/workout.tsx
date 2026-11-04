@@ -1,5 +1,6 @@
 
-import { Stack, router } from 'expo-router';
+
+import { Stack } from 'expo-router';
 import { useState } from 'react';
 import {
   Pressable,
@@ -8,12 +9,22 @@ import {
   Text,
   View,
 } from 'react-native';
+import WorkoutSessionView from '../../components/WorkoutSessionView';
+import { useActiveWorkout } from '../../contexts/ActiveWorkoutContext';
+
 
 export default function WorkoutScreen() {
   const [showPlansMessage, setShowPlansMessage] =
     useState(false);
 
+  const { active, startWorkout } = useActiveWorkout();
+
+  if (active) {
+    return <WorkoutSessionView />;
+  }
+
   return (
+
     <>
       <Stack.Screen
         options={{
@@ -56,7 +67,7 @@ export default function WorkoutScreen() {
           {/* Start Workout */}
           <Pressable
             style={styles.goButton}
-            onPress={() => router.push('/exercises')}
+            onPress={startWorkout}
           >
             <Text style={styles.goIcon}>▶</Text>
 
@@ -69,7 +80,7 @@ export default function WorkoutScreen() {
             </Text>
 
             <Text style={styles.goDescription}>
-              Browse exercises and start your training session
+              Start your workout and add exercises as you go
             </Text>
           </Pressable>
 

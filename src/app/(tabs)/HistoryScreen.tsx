@@ -1,19 +1,21 @@
 import { supabase } from '@/services/supabase';
 
 import {
-    useEffect,
-    useMemo,
-    useState,
+  useCallback,
+  useMemo,
+  useState,
 } from 'react';
 
+import { useFocusEffect } from 'expo-router';
+
 import {
-    ActivityIndicator,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    useWindowDimensions,
-    View,
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
 } from 'react-native';
 
 type WorkoutSet = {
@@ -824,12 +826,10 @@ export default function HistoryScreen() {
     >
   >({});
 
-  useEffect(() => {
-    loadWorkoutHistory();
-  }, []);
+
 
   const loadWorkoutHistory =
-    async () => {
+  useCallback(async () => {
       try {
         setLoading(true);
 
@@ -970,7 +970,14 @@ export default function HistoryScreen() {
       } finally {
         setLoading(false);
       }
-    };
+    }, []);
+    
+useFocusEffect(
+  useCallback(() => {
+    void loadWorkoutHistory();
+  }, [loadWorkoutHistory])
+);
+
 
   const selectRange = (
     value: StatsRange

@@ -1,29 +1,38 @@
-import { supabase } from '@/services/supabase';
-import type { Session } from '@supabase/supabase-js';
-import {
-  Stack,
-  router,
-  useSegments,
-} from 'expo-router';
 import { useEffect, useState } from 'react';
+
 import {
   ActivityIndicator,
   StyleSheet,
   View,
 } from 'react-native';
 
+import {
+  Stack,
+  router,
+  useSegments,
+} from 'expo-router';
+
+import type { Session } from '@supabase/supabase-js';
+
+import { ActiveWorkoutProvider } from '@/contexts/ActiveWorkoutContext';
+import { supabase } from '@/services/supabase';
+
 export default function RootLayout() {
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] =
+    useState<Session | null>(null);
+
   const [loading, setLoading] = useState(true);
 
   const segments = useSegments();
 
   useEffect(() => {
+    // Check for an existing login when app starts
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setLoading(false);
     });
 
+    // Listen for login/logout changes
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(
@@ -45,20 +54,19 @@ export default function RootLayout() {
 
     const currentRoute = segments[0];
 
-    // Include forgot-password and reset-password as valid unauthenticated screens
     const onAuthScreen =
       currentRoute === 'login' ||
-      currentRoute === 'signup' ||
-      currentRoute === 'forgot-password' ||
-      currentRoute === 'reset-password';
+      currentRoute === 'signup';
 
-    // Not logged in: force the user to the login page (unless on an auth/recovery screen)
+    // Not logged in:
+    // force the user to the login page
     if (!session && !onAuthScreen) {
       router.replace('/login');
       return;
     }
 
-    // Already logged in: don't allow them to stay on login/signup/forgot/reset
+    // Already logged in:
+    // don't allow them to stay on login/signup
     if (session && onAuthScreen) {
       router.replace('/');
     }
@@ -73,6 +81,7 @@ export default function RootLayout() {
   }
 
   return (
+  <ActiveWorkoutProvider key={session?.user.id ?? 'signed-out'}>
     <Stack>
       <Stack.Screen
         name="login"
@@ -91,29 +100,15 @@ export default function RootLayout() {
       />
 
       <Stack.Screen
-        name="forgot-password"
-        options={{
-          title: 'Forgot Password',
-          headerShown: false,
-        }}
-      />
-
-      <Stack.Screen
-        name="reset-password"
-        options={{
-          title: 'Reset Password',
-          headerShown: false,
-        }}
-      />
-
-      <Stack.Screen
         name="(tabs)"
         options={{
           headerShown: false,
         }}
       />
 
-    </Stack>
+        </Stack>
+  </ActiveWorkoutProvider>
+  
   );
 }
 
@@ -123,4 +118,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+})

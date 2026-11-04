@@ -1,24 +1,35 @@
 import { supabase } from '@/services/supabase';
 
-type WorkoutSetInput = {
+export type WorkoutSetInput = {
   setNumber: number;
   weight: number;
   reps: number;
   completed: boolean;
 };
 
-type SaveWorkoutInput = {
+export type WorkoutExerciseInput = {
   exerciseId: number;
   exerciseName: string;
+  sets: WorkoutSetInput[];
+};
+
+type SaveWorkoutInput = {
+  workoutName?: string;
   startTime: Date;
   endTime: Date;
-  sets: WorkoutSetInput[];
+  exercises: WorkoutExerciseInput[];
 };
 
 export type PreviousSet = {
   set_number: number;
   weight: number;
   reps: number;
+};
+
+export type ExerciseLibraryItem = {
+  exercise_id: number;
+  exercise_name: string;
+  muscle_group: string;
 };
 
 function formatLocalDate(date: Date) {
@@ -54,26 +65,103 @@ async function getCurrentUserId() {
   return user.id;
 }
 
+export async function getExerciseLibrary(): Promise<
+  ExerciseLibraryItem[]
+> {
+  const { data, error } =
+    await supabase
+      .from('exercises')
+      .select(`
+        exercise_id,
+        exercise_name,
+        muscle_group
+      `)
+      .order('muscle_group')
+      .order('exercise_name');
+
+  if (error) {
+    throw error;
+  }
+
+  return data ?? [];
+}
+
 export async function saveWorkout(
   input: SaveWorkoutInput
 ) {
   const userId =
     await getCurrentUserId();
 
-  let workoutId: number | null = null;
+  /*
+    Only save exercises that actually
+    have completed sets.
+  */
+  const completedExercises =
+    input.exercises
+      .map((exercise) => ({
+        ...exercise,
+
+        sets:
+          exercise.sets.filter(
+            (set) =>
+              set.completed
+          ),
+      }))
+      .filter(
+        (exercise) =>
+          exercise.sets.length >
+          0
+      );
+
+  if (
+    completedExercises.length ===
+    0
+  ) {
+    throw new Error(
+      'Complete at least one set before saving the workout.'
+    );
+  }
+
+  let workoutId:
+    | number
+    | null = null;
 
   try {
-    const durationMinutes = Math.max(
-      1,
-      Math.round(
-        (
-          input.endTime.getTime() -
-          input.startTime.getTime()
-        ) / 60000
-      )
-    );
+    const durationMinutes =
+      Math.max(
+        1,
+        Math.round(
+          (input.endTime.getTime() -
+            input.startTime.getTime()) /
+            60000
+        )
+      );
 
-    // 1. Create workout
+    let workoutName =
+      input.workoutName?.trim();
+
+    if (!workoutName) {
+      if (
+        completedExercises.length ===
+        1
+      ) {
+        workoutName =
+          completedExercises[0]
+            .exerciseName;
+      } else {
+        workoutName = `${
+          completedExercises[0]
+            .exerciseName
+        } + ${
+          completedExercises.length -
+          1
+        } more`;
+      }
+    }
+
+    /*
+      Create one workout row.
+    */
     const {
       data: workout,
       error: workoutError,
@@ -83,7 +171,7 @@ export async function saveWorkout(
         user_id: userId,
 
         workout_name:
-          input.exerciseName,
+          workoutName,
 
         workout_date:
           formatLocalDate(
@@ -109,58 +197,84 @@ export async function saveWorkout(
     workoutId =
       workout.workout_id;
 
-    // 2. Connect exercise to workout
-    const {
-      data: workoutExercise,
-      error: exerciseError,
-    } = await supabase
-      .from('workout_exercises')
-      .insert({
-        workout_id: workoutId,
+    /*
+      Each exercise gets its own
+      workout_exercises row.
+    */
+    for (
+      let exerciseIndex = 0;
+      exerciseIndex <
+      completedExercises.length;
+      exerciseIndex++
+    ) {
+      const exercise =
+        completedExercises[
+          exerciseIndex
+        ];
 
-        exercise_id:
-          input.exerciseId,
-
-        exercise_order: 1,
-      })
-      .select(
-        'workout_exercise_id'
-      )
-      .single();
-
-    if (exerciseError) {
-      throw exerciseError;
-    }
-
-    // 3. Save completed sets
-    const setRows =
-      input.sets.map((set) => ({
-        workout_exercise_id:
-          workoutExercise
-            .workout_exercise_id,
-
-        set_number:
-          set.setNumber,
-
-        weight:
-          set.weight,
-
-        reps:
-          set.reps,
-
-        completed:
-          set.completed,
-      }));
-
-    if (setRows.length > 0) {
       const {
-        error: setsError,
+        data:
+          workoutExercise,
+        error:
+          workoutExerciseError,
       } = await supabase
-        .from('workout_sets')
-        .insert(setRows);
+        .from(
+          'workout_exercises'
+        )
+        .insert({
+          workout_id:
+            workoutId,
 
-      if (setsError) {
-        throw setsError;
+          exercise_id:
+            exercise.exerciseId,
+
+          exercise_order:
+            exerciseIndex + 1,
+        })
+        .select(
+          'workout_exercise_id'
+        )
+        .single();
+
+      if (
+        workoutExerciseError
+      ) {
+        throw workoutExerciseError;
+      }
+
+      const setRows =
+        exercise.sets.map(
+          (set, index) => ({
+            workout_exercise_id:
+              workoutExercise.workout_exercise_id,
+
+            set_number:
+              index + 1,
+
+            weight:
+              set.weight,
+
+            reps:
+              set.reps,
+
+            completed: true,
+          })
+        );
+
+      if (
+        setRows.length > 0
+      ) {
+        const {
+          error: setsError,
+        } = await supabase
+          .from(
+            'workout_sets'
+          )
+          .insert(setRows);
+
+        if (setsError) {
+          throw setsError;
+        }
       }
     }
 
@@ -178,7 +292,17 @@ export async function saveWorkout(
       error
     );
 
-    if (workoutId !== null) {
+    /*
+      If something fails after the
+      workout was created, delete
+      the workout.
+
+      Your cascade rules should
+      remove its exercises/sets too.
+    */
+    if (
+      workoutId !== null
+    ) {
       await supabase
         .from('workouts')
         .delete()
@@ -192,26 +316,25 @@ export async function saveWorkout(
   }
 }
 
-// ------------------------------------
-// Get previous sets for an exercise
-// ------------------------------------
-
 export async function getPreviousExerciseSets(
   exerciseId: number
 ): Promise<PreviousSet[]> {
   const userId =
     await getCurrentUserId();
 
-  // 1. Get this user's workouts,
-  // newest first.
+  /*
+    Find this user's workouts
+    newest first.
+  */
   const {
     data: workouts,
     error: workoutError,
   } = await supabase
     .from('workouts')
-    .select(
-      'workout_id, end_time'
-    )
+    .select(`
+      workout_id,
+      end_time
+    `)
     .eq(
       'user_id',
       userId
@@ -245,13 +368,18 @@ export async function getPreviousExerciseSets(
         workout.workout_id
     );
 
-  // 2. Find which of those workouts
-  // contained this exercise.
+  /*
+    Find every instance of the
+    requested exercise in those
+    workouts.
+  */
   const {
     data: exerciseRows,
     error: exerciseError,
   } = await supabase
-    .from('workout_exercises')
+    .from(
+      'workout_exercises'
+    )
     .select(`
       workout_exercise_id,
       workout_id
@@ -276,15 +404,16 @@ export async function getPreviousExerciseSets(
     return [];
   }
 
-  // Because workouts are already
-  // newest -> oldest, find the first
-  // workout containing this exercise.
   let previousWorkoutExerciseId:
-    number | null = null;
+    | number
+    | null = null;
 
+  /*
+    workouts is already sorted
+    newest -> oldest.
+  */
   for (
-    const workout
-    of workouts
+    const workout of workouts
   ) {
     const match =
       exerciseRows.find(
@@ -308,8 +437,6 @@ export async function getPreviousExerciseSets(
     return [];
   }
 
-  // 3. Get the completed sets
-  // from that workout.
   const {
     data: previousSets,
     error: setsError,
@@ -346,10 +473,14 @@ export async function getPreviousExerciseSets(
           set.set_number,
 
         weight:
-          Number(set.weight),
+          Number(
+            set.weight
+          ),
 
         reps:
-          Number(set.reps),
+          Number(
+            set.reps
+          ),
       })
     ) ?? []
   );

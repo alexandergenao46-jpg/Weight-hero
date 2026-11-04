@@ -1,14 +1,26 @@
 import {
+  getExerciseLibrary,
   getPreviousExerciseSets,
   saveWorkout,
+  type ExerciseLibraryItem,
   type PreviousSet,
 } from '@/services/workoutService';
 
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import {
+  router,
+  useLocalSearchParams,
+} from 'expo-router';
+
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import {
   Image,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -24,30 +36,18 @@ type SetRow = {
   done: boolean;
 };
 
-function formatTime(totalMs: number) {
-  const totalCs = Math.floor(totalMs / 10);
-  const cs = totalCs % 100;
+type SessionExercise = {
+  exerciseId: number;
+  name: string;
+  group: string;
+  sets: SetRow[];
+  previousSets: PreviousSet[];
+};
 
-  const totalSeconds = Math.floor(totalCs / 100);
-
-  const hrs = Math.floor(totalSeconds / 3600);
-
-  const mins = Math.floor(
-    (totalSeconds % 3600) / 60
-  );
-
-  const secs = totalSeconds % 60;
-
-  const mm = String(mins).padStart(2, '0');
-  const ss = String(secs).padStart(2, '0');
-  const cc = String(cs).padStart(2, '0');
-
-  return hrs > 0
-    ? `${hrs}:${mm}:${ss}.${cc}`
-    : `${mm}:${ss}.${cc}`;
-}
-
-const groupGifs: Record<string, any> = {
+const groupGifs: Record<
+  string,
+  any
+> = {
   'Upper Chest': require('../../assets/gifs/upperchest.gif'),
   'Lower Chest': require('../../assets/gifs/lowerchest.gif'),
   'Front Delts': require('../../assets/gifs/frontdelts.gif'),
@@ -61,95 +61,503 @@ const groupGifs: Record<string, any> = {
   'Upper Back': require('../../assets/gifs/upperback.gif'),
 };
 
+function createEmptySet(
+  id: number
+): SetRow {
+  return {
+    id,
+    weight: '',
+    reps: '',
+    done: false,
+  };
+}
+
+function formatTime(
+  totalMs: number
+) {
+  const totalSeconds =
+    Math.floor(
+      totalMs / 1000
+    );
+
+  const hours =
+    Math.floor(
+      totalSeconds / 3600
+    );
+
+  const minutes =
+    Math.floor(
+      (totalSeconds %
+        3600) /
+        60
+    );
+
+  const seconds =
+    totalSeconds % 60;
+
+  const mm =
+    String(
+      minutes
+    ).padStart(
+      2,
+      '0'
+    );
+
+  const ss =
+    String(
+      seconds
+    ).padStart(
+      2,
+      '0'
+    );
+
+  if (hours > 0) {
+    return `${hours}:${mm}:${ss}`;
+  }
+
+  return `${mm}:${ss}`;
+}
+
 export default function WorkoutSession() {
   const {
     exerciseId,
     name,
     group,
-  } = useLocalSearchParams<{
-    exerciseId: string;
-    name: string;
-    group: string;
-  }>();
+  } =
+    useLocalSearchParams<{
+      exerciseId: string;
+      name: string;
+      group: string;
+    }>();
 
-  const numericExerciseId = Number(exerciseId);
+  const initialExerciseId =
+    Number(exerciseId);
 
-  const [seconds, setSeconds] = useState(0);
+  const [
+    sessionExercises,
+    setSessionExercises,
+  ] = useState<
+    SessionExercise[]
+  >([]);
+
+  const [
+    exerciseLibrary,
+    setExerciseLibrary,
+  ] = useState<
+    ExerciseLibraryItem[]
+  >([]);
+
+  const [
+    addExerciseVisible,
+    setAddExerciseVisible,
+  ] = useState(false);
+
+  const [
+    exerciseSearch,
+    setExerciseSearch,
+  ] = useState('');
+
+  const [
+    seconds,
+    setSeconds,
+  ] = useState(0);
+
+  const [
+    running,
+    setRunning,
+  ] = useState(true);
 
   const [
     finishingWorkout,
     setFinishingWorkout,
   ] = useState(false);
 
-  const [finishError, setFinishError] =
-    useState('');
+  const [
+    finishError,
+    setFinishError,
+  ] = useState('');
 
-  const [workoutStartTime] = useState(
+  const [
+    workoutStartTime,
+  ] = useState(
     new Date()
   );
 
-  const [running, setRunning] =
-    useState(true);
+  const initialized =
+    useRef(false);
 
-  const [sets, setSets] =
-    useState<SetRow[]>([
-      {
-        id: 1,
-        weight: '',
-        reps: '',
-        done: false,
-      },
+  /*
+    Initialize the workout with
+    the exercise selected from the
+    Exercise Library.
+  */
+  useEffect(() => {
+    if (
+      initialized.current
+    ) {
+      return;
+    }
+
+    initialized.current =
+      true;
+
+    if (
+      !initialExerciseId ||
+      Number.isNaN(
+        initialExerciseId
+      )
+    ) {
+      setFinishError(
+        'Exercise ID is missing or invalid.'
+      );
+
+      return;
+    }
+
+    const initialExercise:
+      SessionExercise = {
+        exerciseId:
+          initialExerciseId,
+
+        name:
+          name ||
+          'Exercise',
+
+        group:
+          group || '',
+
+        sets: [
+          createEmptySet(1),
+        ],
+
+        previousSets: [],
+      };
+
+    setSessionExercises([
+      initialExercise,
     ]);
 
-  const [
-    previousSets,
-    setPreviousSets,
-  ] = useState<PreviousSet[]>([]);
+    /*
+      Load previous values for
+      the initial exercise.
+    */
+    getPreviousExerciseSets(
+      initialExerciseId
+    )
+      .then(
+        (previous) => {
+          setSessionExercises(
+            (current) =>
+              current.map(
+                (exercise) =>
+                  exercise.exerciseId ===
+                  initialExerciseId
+                    ? {
+                        ...exercise,
 
-  // Timer
-  useEffect(() => {
-    if (!running) return;
-
-    let last = Date.now();
-
-    const id = setInterval(() => {
-      const now = Date.now();
-      const delta = now - last;
-
-      last = now;
-
-      setSeconds(
-        (ms) => ms + delta
+                        previousSets:
+                          previous,
+                      }
+                    : exercise
+              )
+          );
+        }
+      )
+      .catch(
+        (error) => {
+          console.error(
+            'Could not load previous sets:',
+            error
+          );
+        }
       );
-    }, 30);
+  }, [
+    initialExerciseId,
+    name,
+    group,
+  ]);
 
-    return () => clearInterval(id);
+  /*
+    Load exercises for the
+    Add Exercise modal.
+  */
+  useEffect(() => {
+    async function loadLibrary() {
+      try {
+        const data =
+          await getExerciseLibrary();
+
+        setExerciseLibrary(
+          data
+        );
+      } catch (error) {
+        console.error(
+          'Could not load exercise library:',
+          error
+        );
+      }
+    }
+
+    loadLibrary();
+  }, []);
+
+  /*
+    Workout timer.
+  */
+  useEffect(() => {
+    if (!running) {
+      return;
+    }
+
+    const id =
+      setInterval(
+        () => {
+          setSeconds(
+            (current) =>
+              current +
+              1000
+          );
+        },
+        1000
+      );
+
+    return () =>
+      clearInterval(id);
   }, [running]);
 
-  // Load the previous completed sets
-  // for this exercise.
-  useEffect(() => {
-    async function loadPreviousSets() {
-      if (
-        !numericExerciseId ||
-        Number.isNaN(
-          numericExerciseId
+  const filteredExerciseLibrary =
+    useMemo(() => {
+      const search =
+        exerciseSearch
+          .trim()
+          .toLowerCase();
+
+      return exerciseLibrary.filter(
+        (exercise) => {
+          if (!search) {
+            return true;
+          }
+
+          return (
+            exercise.exercise_name
+              .toLowerCase()
+              .includes(
+                search
+              ) ||
+            exercise.muscle_group
+              .toLowerCase()
+              .includes(
+                search
+              )
+          );
+        }
+      );
+    }, [
+      exerciseLibrary,
+      exerciseSearch,
+    ]);
+
+  const updateSet = (
+    exerciseIdValue: number,
+    setId: number,
+    changes: Partial<SetRow>
+  ) => {
+    setSessionExercises(
+      (current) =>
+        current.map(
+          (exercise) => {
+            if (
+              exercise.exerciseId !==
+              exerciseIdValue
+            ) {
+              return exercise;
+            }
+
+            return {
+              ...exercise,
+
+              sets:
+                exercise.sets.map(
+                  (set) =>
+                    set.id ===
+                    setId
+                      ? {
+                          ...set,
+                          ...changes,
+                        }
+                      : set
+                ),
+            };
+          }
         )
-      ) {
+    );
+  };
+
+  const addSet = (
+    exerciseIdValue: number
+  ) => {
+    setSessionExercises(
+      (current) =>
+        current.map(
+          (exercise) => {
+            if (
+              exercise.exerciseId !==
+              exerciseIdValue
+            ) {
+              return exercise;
+            }
+
+            const nextId =
+              exercise.sets
+                .length > 0
+                ? Math.max(
+                    ...exercise.sets.map(
+                      (set) =>
+                        set.id
+                    )
+                  ) + 1
+                : 1;
+
+            return {
+              ...exercise,
+
+              sets: [
+                ...exercise.sets,
+
+                createEmptySet(
+                  nextId
+                ),
+              ],
+            };
+          }
+        )
+    );
+  };
+
+  const removeSet = (
+    exerciseIdValue: number,
+    setId: number
+  ) => {
+    setSessionExercises(
+      (current) =>
+        current.map(
+          (exercise) => {
+            if (
+              exercise.exerciseId !==
+              exerciseIdValue
+            ) {
+              return exercise;
+            }
+
+            return {
+              ...exercise,
+
+              sets:
+                exercise.sets.filter(
+                  (set) =>
+                    set.id !==
+                    setId
+                ),
+            };
+          }
+        )
+    );
+  };
+
+  const removeExercise = (
+    exerciseIdValue: number
+  ) => {
+    if (
+      sessionExercises.length <=
+      1
+    ) {
+      setFinishError(
+        'A workout must contain at least one exercise.'
+      );
+
+      return;
+    }
+
+    setFinishError('');
+
+    setSessionExercises(
+      (current) =>
+        current.filter(
+          (exercise) =>
+            exercise.exerciseId !==
+            exerciseIdValue
+        )
+    );
+  };
+
+  const addExerciseToWorkout =
+    async (
+      item: ExerciseLibraryItem
+    ) => {
+      const alreadyAdded =
+        sessionExercises.some(
+          (exercise) =>
+            exercise.exerciseId ===
+            item.exercise_id
+        );
+
+      if (alreadyAdded) {
         return;
       }
+
+      const newExercise:
+        SessionExercise = {
+          exerciseId:
+            item.exercise_id,
+
+          name:
+            item.exercise_name,
+
+          group:
+            item.muscle_group,
+
+          sets: [
+            createEmptySet(
+              1
+            ),
+          ],
+
+          previousSets: [],
+        };
+
+      setSessionExercises(
+        (current) => [
+          ...current,
+          newExercise,
+        ]
+      );
+
+      setAddExerciseVisible(
+        false
+      );
+
+      setExerciseSearch('');
 
       try {
         const previous =
           await getPreviousExerciseSets(
-            numericExerciseId
+            item.exercise_id
           );
 
-        setPreviousSets(previous);
+        setSessionExercises(
+          (current) =>
+            current.map(
+              (exercise) =>
+                exercise.exerciseId ===
+                item.exercise_id
+                  ? {
+                      ...exercise,
 
-        console.log(
-          'Previous sets:',
-          previous
+                      previousSets:
+                        previous,
+                    }
+                  : exercise
+            )
         );
       } catch (error) {
         console.error(
@@ -157,61 +565,65 @@ export default function WorkoutSession() {
           error
         );
       }
-    }
-
-    loadPreviousSets();
-  }, [numericExerciseId]);
-
-  const updateSet = (
-    id: number,
-    changes: Partial<SetRow>
-  ) => {
-    setSets((prev) =>
-      prev.map((set) =>
-        set.id === id
-          ? {
-              ...set,
-              ...changes,
-            }
-          : set
-      )
-    );
-  };
-
-  const addSet = () => {
-    setSets((prev) => [
-      ...prev,
-      {
-        id: prev.length
-          ? prev[prev.length - 1].id + 1
-          : 1,
-
-        weight: '',
-        reps: '',
-        done: false,
-      },
-    ]);
-  };
-
-  const removeSet = (id: number) => {
-    setSets((prev) =>
-      prev.filter(
-        (set) => set.id !== id
-      )
-    );
-  };
+    };
 
   const handleFinishWorkout =
     async () => {
       setFinishError('');
 
-      const completedSets =
-        sets.filter(
-          (set) => set.done
-        );
+      const exercisesToSave =
+        sessionExercises
+          .map(
+            (exercise) => {
+              const completedSets =
+                exercise.sets.filter(
+                  (set) =>
+                    set.done
+                );
+
+              return {
+                exerciseId:
+                  exercise.exerciseId,
+
+                exerciseName:
+                  exercise.name,
+
+                sets:
+                  completedSets.map(
+                    (
+                      set,
+                      index
+                    ) => ({
+                      setNumber:
+                        index +
+                        1,
+
+                      weight:
+                        Number(
+                          set.weight
+                        ),
+
+                      reps:
+                        Number(
+                          set.reps
+                        ),
+
+                      completed:
+                        true,
+                    })
+                  ),
+              };
+            }
+          )
+          .filter(
+            (exercise) =>
+              exercise.sets
+                .length > 0
+          );
 
       if (
-        completedSets.length === 0
+        exercisesToSave.length ===
+        0
       ) {
         setFinishError(
           'Complete at least one set before finishing the workout.'
@@ -220,76 +632,86 @@ export default function WorkoutSession() {
         return;
       }
 
-      if (
-        !numericExerciseId ||
-        Number.isNaN(
-          numericExerciseId
-        )
+      /*
+        Basic protection against
+        accidental values such as
+        210000 reps.
+      */
+      for (
+        const exercise of
+        exercisesToSave
       ) {
-        setFinishError(
-          'Exercise ID is missing or invalid.'
-        );
+        for (
+          const set of
+          exercise.sets
+        ) {
+          if (
+            !Number.isFinite(
+              set.weight
+            ) ||
+            set.weight < 0
+          ) {
+            setFinishError(
+              `${exercise.exerciseName}: weight must be 0 or greater.`
+            );
 
-        return;
+            return;
+          }
+
+          if (
+            set.weight > 5000
+          ) {
+            setFinishError(
+              `${exercise.exerciseName}: weight looks too high. Check the value before saving.`
+            );
+
+            return;
+          }
+
+          if (
+            !Number.isInteger(
+              set.reps
+            ) ||
+            set.reps < 1
+          ) {
+            setFinishError(
+              `${exercise.exerciseName}: reps must be at least 1.`
+            );
+
+            return;
+          }
+
+          if (
+            set.reps > 1000
+          ) {
+            setFinishError(
+              `${exercise.exerciseName}: reps looks too high. Check the value before saving.`
+            );
+
+            return;
+          }
+        }
       }
 
-      const formattedSets =
-        completedSets.map(
-          (set, index) => ({
-            setNumber: index + 1,
-
-            weight:
-              Number(set.weight) || 0,
-
-            reps:
-              Number(set.reps) || 0,
-
-            completed: true,
-          })
-        );
-
       try {
-        setFinishingWorkout(true);
+        setFinishingWorkout(
+          true
+        );
 
         setRunning(false);
 
         const endTime =
           new Date();
 
-        console.log(
-          'Saving workout...'
-        );
-
-        console.log(
-          'Exercise ID:',
-          numericExerciseId
-        );
-
-        console.log(
-          'Exercise:',
-          name
-        );
-
-        console.log(
-          'Sets:',
-          formattedSets
-        );
-
         const result =
           await saveWorkout({
-            exerciseId:
-              numericExerciseId,
-
-            exerciseName:
-              name || 'Workout',
-
             startTime:
               workoutStartTime,
 
             endTime,
 
-            sets:
-              formattedSets,
+            exercises:
+              exercisesToSave,
           });
 
         console.log(
@@ -307,6 +729,8 @@ export default function WorkoutSession() {
         setFinishError(
           'Could not save the workout. Check the console for the error.'
         );
+
+        setRunning(true);
       } finally {
         setFinishingWorkout(
           false
@@ -315,39 +739,49 @@ export default function WorkoutSession() {
     };
 
   return (
-    <View style={styles.container}>
-      {group &&
-        groupGifs[group] && (
-          <Image
-            source={groupGifs[group]}
-            style={styles.bgGif}
-            resizeMode="contain"
-          />
-        )}
-
-      <TouchableOpacity
-        onPress={() =>
-          router.back()
+    <View
+      style={
+        styles.container
+      }
+    >
+      {/* Header */}
+      <View
+        style={
+          styles.header
         }
       >
-        <Text style={styles.back}>
-          ← Back
-        </Text>
-      </TouchableOpacity>
-
-      <View style={styles.timerRow}>
-        <Text style={styles.timer}>
-          {formatTime(seconds)}
-        </Text>
+        <TouchableOpacity
+          onPress={() =>
+            router.back()
+          }
+        >
+          <Text
+            style={
+              styles.back
+            }
+          >
+            ← Back
+          </Text>
+        </TouchableOpacity>
 
         <View
           style={
-            styles.timerButtonGroup
+            styles.timerArea
           }
         >
+          <Text
+            style={
+              styles.timer
+            }
+          >
+            {formatTime(
+              seconds
+            )}
+          </Text>
+
           <TouchableOpacity
             style={
-              styles.timerButton
+              styles.pauseButton
             }
             onPress={() =>
               setRunning(
@@ -361,7 +795,7 @@ export default function WorkoutSession() {
           >
             <Text
               style={
-                styles.timerButtonText
+                styles.pauseButtonText
               }
             >
               {running
@@ -388,251 +822,392 @@ export default function WorkoutSession() {
             >
               {finishingWorkout
                 ? 'Saving...'
-                : 'Finish'}
+                : 'Finish Workout'}
             </Text>
           </TouchableOpacity>
         </View>
       </View>
 
-      <Text style={styles.title}>
-        {name}
-      </Text>
-
-      {/* Table header */}
-      <View style={styles.tableHeader}>
+      <ScrollView
+        contentContainerStyle={
+          styles.scrollContent
+        }
+      >
         <Text
-          style={[
-            styles.headerText,
-            styles.colSet,
-          ]}
-        >
-          Set
-        </Text>
-
-        <Text
-          style={[
-            styles.headerText,
-            styles.colPrevious,
-          ]}
-        >
-          Previous
-        </Text>
-
-        <Text
-          style={[
-            styles.headerText,
-            styles.colInput,
-          ]}
-        >
-          lbs
-        </Text>
-
-        <Text
-          style={[
-            styles.headerText,
-            styles.colInput,
-          ]}
-        >
-          Reps
-        </Text>
-
-        <Text
-          style={[
-            styles.headerText,
-            styles.colCheck,
-          ]}
-        >
-          ✓
-        </Text>
-
-        <View
           style={
-            styles.colDelete
+            styles.pageTitle
           }
-        />
-      </View>
+        >
+          Workout
+        </Text>
 
-      <ScrollView>
-        {sets.map(
-          (set, index) => {
-            // Find the matching set number
-            // from the previous workout.
-            const previousSet =
-              previousSets.find(
-                (previous) =>
-                  previous.set_number ===
-                  index + 1
-              );
+        <Text
+          style={
+            styles.exerciseCount
+          }
+        >
+          {
+            sessionExercises.length
+          }{' '}
+          {sessionExercises.length ===
+          1
+            ? 'exercise'
+            : 'exercises'}
+        </Text>
 
-            return (
+        {sessionExercises.map(
+          (exercise) => (
+            <View
+              key={
+                exercise.exerciseId
+              }
+              style={
+                styles.exerciseCard
+              }
+            >
+              {/* Exercise Header */}
               <View
-                key={set.id}
-                style={[
-                  styles.row,
-                  set.done &&
-                    styles.rowDone,
-                ]}
+                style={
+                  styles.exerciseHeader
+                }
               >
-                {/* Set Number */}
-                <Text
-                  style={[
-                    styles.setNumber,
-                    styles.colSet,
-                  ]}
-                >
-                  {index + 1}
-                </Text>
+                {exercise.group &&
+                groupGifs[
+                  exercise.group
+                ] ? (
+                  <Image
+                    source={
+                      groupGifs[
+                        exercise
+                          .group
+                      ]
+                    }
+                    style={
+                      styles.exerciseGif
+                    }
+                    resizeMode="contain"
+                  />
+                ) : null}
 
-                {/* Previous Workout */}
                 <View
                   style={
-                    styles.colPrevious
+                    styles.exerciseTitleArea
                   }
                 >
                   <Text
                     style={
-                      styles.previousText
+                      styles.exerciseTitle
                     }
                   >
-                    {previousSet
-                      ? `${previousSet.weight} × ${previousSet.reps}`
-                      : '--'}
+                    {
+                      exercise.name
+                    }
+                  </Text>
+
+                  <Text
+                    style={
+                      styles.exerciseGroup
+                    }
+                  >
+                    {
+                      exercise.group
+                    }
                   </Text>
                 </View>
 
-                {/* Weight */}
-                <View
+                <TouchableOpacity
                   style={
-                    styles.colInput
+                    styles.removeExerciseButton
+                  }
+                  onPress={() =>
+                    removeExercise(
+                      exercise.exerciseId
+                    )
                   }
                 >
-                  <TextInput
+                  <Text
                     style={
-                      styles.input
-                    }
-                    value={
-                      set.weight
-                    }
-                    onChangeText={(
-                      text
-                    ) =>
-                      updateSet(
-                        set.id,
-                        {
-                          weight:
-                            text,
-                        }
-                      )
-                    }
-                    placeholder="0"
-                    placeholderTextColor="#6b7280"
-                    keyboardType="numeric"
-                  />
-                </View>
-
-                {/* Reps */}
-                <View
-                  style={
-                    styles.colInput
-                  }
-                >
-                  <TextInput
-                    style={
-                      styles.input
-                    }
-                    value={
-                      set.reps
-                    }
-                    onChangeText={(
-                      text
-                    ) =>
-                      updateSet(
-                        set.id,
-                        {
-                          reps:
-                            text,
-                        }
-                      )
-                    }
-                    placeholder="0"
-                    placeholderTextColor="#6b7280"
-                    keyboardType="numeric"
-                  />
-                </View>
-
-                {/* Complete */}
-                <View
-                  style={
-                    styles.colCheck
-                  }
-                >
-                  <TouchableOpacity
-                    style={[
-                      styles.checkBox,
-                      set.done &&
-                        styles.checkBoxDone,
-                    ]}
-                    onPress={() =>
-                      updateSet(
-                        set.id,
-                        {
-                          done:
-                            !set.done,
-                        }
-                      )
+                      styles.removeExerciseText
                     }
                   >
-                    <Text
-                      style={
-                        styles.checkMark
-                      }
-                    >
-                      {set.done
-                        ? '✓'
-                        : ''}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
+                    Remove
+                  </Text>
+                </TouchableOpacity>
+              </View>
 
-                {/* Delete */}
+              {/* Table Header */}
+              <View
+                style={
+                  styles.tableHeader
+                }
+              >
+                <Text
+                  style={[
+                    styles.headerText,
+                    styles.colSet,
+                  ]}
+                >
+                  Set
+                </Text>
+
+                <Text
+                  style={[
+                    styles.headerText,
+                    styles.colPrevious,
+                  ]}
+                >
+                  Previous
+                </Text>
+
+                <Text
+                  style={[
+                    styles.headerText,
+                    styles.colInput,
+                  ]}
+                >
+                  lbs
+                </Text>
+
+                <Text
+                  style={[
+                    styles.headerText,
+                    styles.colInput,
+                  ]}
+                >
+                  Reps
+                </Text>
+
+                <Text
+                  style={[
+                    styles.headerText,
+                    styles.colCheck,
+                  ]}
+                >
+                  ✓
+                </Text>
+
                 <View
                   style={
                     styles.colDelete
                   }
-                >
-                  <TouchableOpacity
-                    onPress={() =>
-                      removeSet(
-                        set.id
-                      )
-                    }
-                  >
-                    <Text
-                      style={
-                        styles.deleteText
-                      }
-                    >
-                      ✕
-                    </Text>
-                  </TouchableOpacity>
-                </View>
+                />
               </View>
-            );
-          }
+
+              {/* Sets */}
+              {exercise.sets.map(
+                (
+                  set,
+                  index
+                ) => {
+                  const previous =
+                    exercise.previousSets.find(
+                      (
+                        previousSet
+                      ) =>
+                        previousSet.set_number ===
+                        index +
+                          1
+                    );
+
+                  return (
+                    <View
+                      key={
+                        set.id
+                      }
+                      style={[
+                        styles.row,
+
+                        set.done &&
+                          styles.rowDone,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.setNumber,
+                          styles.colSet,
+                        ]}
+                      >
+                        {index +
+                          1}
+                      </Text>
+
+                      <View
+                        style={
+                          styles.colPrevious
+                        }
+                      >
+                        <Text
+                          style={
+                            styles.previousText
+                          }
+                        >
+                          {previous
+                            ? `${previous.weight} × ${previous.reps}`
+                            : '--'}
+                        </Text>
+                      </View>
+
+                      <View
+                        style={
+                          styles.colInput
+                        }
+                      >
+                        <TextInput
+                          style={
+                            styles.input
+                          }
+                          value={
+                            set.weight
+                          }
+                          onChangeText={(
+                            text
+                          ) =>
+                            updateSet(
+                              exercise.exerciseId,
+                              set.id,
+                              {
+                                weight:
+                                  text,
+                              }
+                            )
+                          }
+                          placeholder="0"
+                          placeholderTextColor="#6b7280"
+                          keyboardType="decimal-pad"
+                        />
+                      </View>
+
+                      <View
+                        style={
+                          styles.colInput
+                        }
+                      >
+                        <TextInput
+                          style={
+                            styles.input
+                          }
+                          value={
+                            set.reps
+                          }
+                          onChangeText={(
+                            text
+                          ) =>
+                            updateSet(
+                              exercise.exerciseId,
+                              set.id,
+                              {
+                                reps:
+                                  text,
+                              }
+                            )
+                          }
+                          placeholder="0"
+                          placeholderTextColor="#6b7280"
+                          keyboardType="number-pad"
+                        />
+                      </View>
+
+                      <View
+                        style={
+                          styles.colCheck
+                        }
+                      >
+                        <TouchableOpacity
+                          style={[
+                            styles.checkBox,
+
+                            set.done &&
+                              styles.checkBoxDone,
+                          ]}
+                          onPress={() =>
+                            updateSet(
+                              exercise.exerciseId,
+                              set.id,
+                              {
+                                done:
+                                  !set.done,
+                              }
+                            )
+                          }
+                        >
+                          <Text
+                            style={
+                              styles.checkMark
+                            }
+                          >
+                            {set.done
+                              ? '✓'
+                              : ''}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+
+                      <View
+                        style={
+                          styles.colDelete
+                        }
+                      >
+                        <TouchableOpacity
+                          onPress={() =>
+                            removeSet(
+                              exercise.exerciseId,
+                              set.id
+                            )
+                          }
+                        >
+                          <Text
+                            style={
+                              styles.deleteText
+                            }
+                          >
+                            ×
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  );
+                }
+              )}
+
+              <TouchableOpacity
+                style={
+                  styles.addSetButton
+                }
+                onPress={() =>
+                  addSet(
+                    exercise.exerciseId
+                  )
+                }
+              >
+                <Text
+                  style={
+                    styles.addSetButtonText
+                  }
+                >
+                  + Add Set
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )
         )}
 
+        {/* Add another exercise */}
         <TouchableOpacity
           style={
-            styles.addButton
+            styles.addExerciseButton
           }
-          onPress={addSet}
+          onPress={() =>
+            setAddExerciseVisible(
+              true
+            )
+          }
         >
           <Text
             style={
-              styles.addButtonText
+              styles.addExerciseButtonText
             }
           >
-            + Add Set
+            + Add Exercise
           </Text>
         </TouchableOpacity>
 
@@ -646,6 +1221,145 @@ export default function WorkoutSession() {
           </Text>
         ) : null}
       </ScrollView>
+
+      {/* Add Exercise Modal */}
+      <Modal
+        visible={
+          addExerciseVisible
+        }
+        transparent
+        animationType="slide"
+        onRequestClose={() =>
+          setAddExerciseVisible(
+            false
+          )
+        }
+      >
+        <View
+          style={
+            styles.modalOverlay
+          }
+        >
+          <View
+            style={
+              styles.modalCard
+            }
+          >
+            <View
+              style={
+                styles.modalHeader
+              }
+            >
+              <Text
+                style={
+                  styles.modalTitle
+                }
+              >
+                Add Exercise
+              </Text>
+
+              <TouchableOpacity
+                onPress={() =>
+                  setAddExerciseVisible(
+                    false
+                  )
+                }
+              >
+                <Text
+                  style={
+                    styles.modalClose
+                  }
+                >
+                  ×
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <TextInput
+              style={
+                styles.searchInput
+              }
+              value={
+                exerciseSearch
+              }
+              onChangeText={
+                setExerciseSearch
+              }
+              placeholder="Search exercise or muscle group..."
+              placeholderTextColor="#6b7280"
+            />
+
+            <ScrollView>
+              {filteredExerciseLibrary.map(
+                (item) => {
+                  const alreadyAdded =
+                    sessionExercises.some(
+                      (
+                        exercise
+                      ) =>
+                        exercise.exerciseId ===
+                        item.exercise_id
+                    );
+
+                  return (
+                    <TouchableOpacity
+                      key={
+                        item.exercise_id
+                      }
+                      style={[
+                        styles.libraryExercise,
+
+                        alreadyAdded &&
+                          styles.libraryExerciseAdded,
+                      ]}
+                      disabled={
+                        alreadyAdded
+                      }
+                      onPress={() =>
+                        addExerciseToWorkout(
+                          item
+                        )
+                      }
+                    >
+                      <View>
+                        <Text
+                          style={
+                            styles.libraryExerciseName
+                          }
+                        >
+                          {
+                            item.exercise_name
+                          }
+                        </Text>
+
+                        <Text
+                          style={
+                            styles.libraryExerciseGroup
+                          }
+                        >
+                          {
+                            item.muscle_group
+                          }
+                        </Text>
+                      </View>
+
+                      <Text
+                        style={
+                          styles.libraryAddText
+                        }
+                      >
+                        {alreadyAdded
+                          ? 'Added'
+                          : '+'}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                }
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -654,87 +1368,144 @@ const styles =
   StyleSheet.create({
     container: {
       flex: 1,
-      padding: 20,
-      paddingTop: 50,
       backgroundColor:
         '#282828',
     },
 
+    header: {
+      paddingHorizontal: 18,
+      paddingTop: 16,
+      paddingBottom: 12,
+      borderBottomWidth: 1,
+      borderBottomColor:
+        '#374151',
+    },
+
     back: {
-      color: '#34A853',
+      color: '#BCF16E',
       fontSize: 16,
-      marginBottom: 20,
+      fontWeight: '700',
+      marginBottom: 12,
     },
 
-    timerRow: {
+    timerArea: {
       flexDirection: 'row',
-      justifyContent:
-        'space-between',
       alignItems: 'center',
-      backgroundColor:
-        '#BCF16E',
-      padding: 16,
-      borderRadius: 12,
-      marginBottom: 24,
-    },
-
-    timer: {
-      fontSize: 36,
-      fontWeight: 'bold',
-      color: '#34A853',
-    },
-
-    timerButtonGroup: {
-      flexDirection: 'row',
       gap: 10,
     },
 
-    timerButton: {
+    timer: {
+      color: '#BCF16E',
+      fontSize: 24,
+      fontWeight: '900',
+      marginRight: 'auto',
+    },
+
+    pauseButton: {
       backgroundColor:
-        '#34A853',
+        '#374151',
       paddingVertical: 10,
-      paddingHorizontal: 20,
+      paddingHorizontal: 16,
       borderRadius: 10,
     },
 
-    timerButtonText: {
-      color: '#1E293B',
-      fontSize: 16,
+    pauseButtonText: {
+      color: '#FFFFFF',
       fontWeight: '700',
     },
 
     finishButton: {
       backgroundColor:
-        '#1E293B',
+        '#34A853',
       paddingVertical: 10,
-      paddingHorizontal: 20,
+      paddingHorizontal: 16,
       borderRadius: 10,
     },
 
     finishButtonText: {
       color: '#FFFFFF',
-      fontSize: 16,
-      fontWeight: '700',
+      fontWeight: '800',
     },
 
-    title: {
-      fontSize: 28,
-      fontWeight: 'bold',
+    scrollContent: {
+      padding: 18,
+      paddingBottom: 60,
+    },
+
+    pageTitle: {
       color: '#FFFFFF',
+      fontSize: 30,
+      fontWeight: '900',
+    },
+
+    exerciseCount: {
+      color: '#9CA3AF',
+      fontSize: 14,
+      marginTop: 3,
       marginBottom: 20,
+    },
+
+    exerciseCard: {
+      backgroundColor:
+        '#1E293B',
+      borderRadius: 14,
+      padding: 16,
+      marginBottom: 18,
+    },
+
+    exerciseHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 18,
+    },
+
+    exerciseGif: {
+      width: 60,
+      height: 60,
+      borderRadius: 10,
+      marginRight: 12,
+    },
+
+    exerciseTitleArea: {
+      flex: 1,
+    },
+
+    exerciseTitle: {
+      color: '#FFFFFF',
+      fontSize: 21,
+      fontWeight: '900',
+    },
+
+    exerciseGroup: {
+      color: '#BCF16E',
+      fontSize: 13,
+      marginTop: 3,
+    },
+
+    removeExerciseButton: {
+      backgroundColor:
+        '#374151',
+      borderRadius: 8,
+      paddingVertical: 8,
+      paddingHorizontal: 10,
+    },
+
+    removeExerciseText: {
+      color: '#F87171',
+      fontWeight: '700',
+      fontSize: 12,
     },
 
     tableHeader: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingHorizontal: 12,
-      paddingBottom: 8,
+      marginBottom: 8,
     },
 
     headerText: {
-      color: '#9ca3af',
-      fontSize: 14,
-      fontWeight: '600',
+      color: '#9CA3AF',
+      fontSize: 12,
+      fontWeight: '700',
       textAlign: 'center',
     },
 
@@ -743,9 +1514,8 @@ const styles =
       alignItems: 'center',
       backgroundColor:
         '#BCF16E',
-      paddingVertical: 10,
-      paddingHorizontal: 12,
-      borderRadius: 10,
+      paddingVertical: 8,
+      borderRadius: 9,
       marginBottom: 8,
     },
 
@@ -754,61 +1524,63 @@ const styles =
         '#8FD14F',
     },
 
-    setNumber: {
-      color: '#333333',
-      fontSize: 16,
-      fontWeight: '700',
+    colSet: {
+      width: 42,
       textAlign: 'center',
     },
 
-    colSet: {
-      width: 50,
-    },
-
-    // NEW
     colPrevious: {
-      width: 110,
+      width: 90,
       alignItems: 'center',
       justifyContent: 'center',
     },
 
-    // NEW
-    previousText: {
-      color: '#333333',
-      fontSize: 15,
-      fontWeight: '700',
-      textAlign: 'center',
-    },
-
     colInput: {
       flex: 1,
-      paddingHorizontal: 6,
+      paddingHorizontal: 4,
     },
 
     colCheck: {
-      width: 50,
+      width: 44,
       alignItems: 'center',
+    },
+
+    colDelete: {
+      width: 32,
+      alignItems: 'center',
+    },
+
+    setNumber: {
+      color: '#1E293B',
+      fontWeight: '800',
+    },
+
+    previousText: {
+      color: '#1E293B',
+      fontSize: 12,
+      fontWeight: '700',
     },
 
     input: {
       backgroundColor:
         '#FFFFFF',
-      color: '#333333',
-      fontSize: 16,
-      textAlign: 'center',
+      color: '#1E293B',
+      borderRadius: 7,
       paddingVertical: 8,
-      borderRadius: 8,
+      paddingHorizontal: 4,
+      textAlign: 'center',
+      fontWeight: '700',
     },
 
     checkBox: {
-      width: 32,
-      height: 32,
-      borderRadius: 8,
+      width: 30,
+      height: 30,
+      borderRadius: 7,
       backgroundColor:
         '#FFFFFF',
-      alignItems: 'center',
       justifyContent:
         'center',
+      alignItems: 'center',
     },
 
     checkBoxDone: {
@@ -817,53 +1589,130 @@ const styles =
     },
 
     checkMark: {
-      color: '#1E293B',
-      fontWeight: '900',
+      color: '#FFFFFF',
       fontSize: 18,
-    },
-
-    addButton: {
-      backgroundColor:
-        '#BCF16E',
-      paddingVertical: 14,
-      borderRadius: 10,
-      alignItems: 'center',
-      marginTop: 4,
-      marginBottom: 20,
-    },
-
-    addButtonText: {
-      color: '#34A853',
-      fontSize: 16,
-      fontWeight: '700',
-    },
-
-    colDelete: {
-      width: 36,
-      alignItems: 'center',
+      fontWeight: '900',
     },
 
     deleteText: {
-      color: '#f87171',
-      fontSize: 18,
-      fontWeight: '700',
+      color: '#B91C1C',
+      fontSize: 22,
+      fontWeight: '900',
     },
 
-    bgGif: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      width: '100%',
-      height: '100%',
-      opacity: 0.2,
+    addSetButton: {
+      backgroundColor:
+        '#374151',
+      paddingVertical: 11,
+      borderRadius: 9,
+      alignItems: 'center',
+      marginTop: 4,
+    },
+
+    addSetButtonText: {
+      color: '#BCF16E',
+      fontWeight: '800',
+    },
+
+    addExerciseButton: {
+      backgroundColor:
+        '#BCF16E',
+      paddingVertical: 15,
+      borderRadius: 12,
+      alignItems: 'center',
+      marginBottom: 20,
+    },
+
+    addExerciseButtonText: {
+      color: '#1E293B',
+      fontSize: 16,
+      fontWeight: '900',
     },
 
     finishError: {
-      color: '#f87171',
+      color: '#F87171',
       fontSize: 14,
+      fontWeight: '600',
       textAlign: 'center',
-      marginBottom: 30,
+      marginBottom: 20,
+    },
+
+    modalOverlay: {
+      flex: 1,
+      backgroundColor:
+        'rgba(0,0,0,0.7)',
+      justifyContent:
+        'flex-end',
+    },
+
+    modalCard: {
+      backgroundColor:
+        '#282828',
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+      padding: 20,
+      height: '80%',
+    },
+
+    modalHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 15,
+    },
+
+    modalTitle: {
+      color: '#FFFFFF',
+      fontSize: 24,
+      fontWeight: '900',
+      flex: 1,
+    },
+
+    modalClose: {
+      color: '#FFFFFF',
+      fontSize: 32,
+      fontWeight: '500',
+    },
+
+    searchInput: {
+      backgroundColor:
+        '#1E293B',
+      color: '#FFFFFF',
+      borderRadius: 10,
+      padding: 13,
+      marginBottom: 15,
+    },
+
+    libraryExercise: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent:
+        'space-between',
+      backgroundColor:
+        '#1E293B',
+      borderRadius: 10,
+      padding: 14,
+      marginBottom: 8,
+    },
+
+    libraryExerciseAdded: {
+      opacity: 0.45,
+    },
+
+    libraryExerciseName: {
+      color: '#FFFFFF',
+      fontSize: 16,
+      fontWeight: '800',
+    },
+
+    libraryExerciseGroup: {
+      color: '#BCF16E',
+      fontSize: 12,
+      marginTop: 3,
+    },
+
+    libraryAddText: {
+      color: '#BCF16E',
+      fontSize: 22,
+      fontWeight: '900',
     },
   });

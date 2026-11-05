@@ -1,3 +1,5 @@
+
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 
 export default function TabLayout() {
@@ -28,6 +30,9 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Home',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="home-outline" size={size} color={typeof color === 'string' ? color : '#9CA3AF'} />
+          ),
         }}
       />
 
@@ -35,6 +40,9 @@ export default function TabLayout() {
         name="workout"
         options={{
           title: 'Workout',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="barbell-outline" size={size} color={typeof color === 'string' ? color : '#9CA3AF'} />
+          ),
         }}
       />
 
@@ -42,6 +50,9 @@ export default function TabLayout() {
         name="HistoryScreen"
         options={{
           title: 'Stats',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="stats-chart-outline" size={size} color={typeof color === 'string' ? color : '#9CA3AF'} />
+          ),
         }}
       />
 
@@ -49,6 +60,9 @@ export default function TabLayout() {
         name="Profile"
         options={{
           title: 'Profile',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="person-outline" size={size} color={typeof color === 'string' ? color : '#9CA3AF'} />
+          ),
         }}
       />
     </Tabs>

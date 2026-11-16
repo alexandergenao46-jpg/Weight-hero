@@ -1,5 +1,14 @@
 import { supabase } from '@/services/supabase';
 
+import {
+  calculateExerciseWorkoutXp,
+  getLevelFromXp,
+} from '@/utils/xpSystem';
+
+// ============================================
+// TYPES
+// ============================================
+
 export type WorkoutSetInput = {
   setNumber: number;
   weight: number;
@@ -15,8 +24,10 @@ export type WorkoutExerciseInput = {
 
 type SaveWorkoutInput = {
   workoutName?: string;
+
   startTime: Date;
   endTime: Date;
+
   exercises: WorkoutExerciseInput[];
 };
 
@@ -32,28 +43,120 @@ export type ExerciseLibraryItem = {
   muscle_group: string;
 };
 
-function formatLocalDate(date: Date) {
-  const year = date.getFullYear();
+export type ExerciseXpAward = {
+  exerciseId: number;
+  exerciseName: string;
 
-  const month = String(
-    date.getMonth() + 1
-  ).padStart(2, '0');
+  xpEarned: number;
 
-  const day = String(
-    date.getDate()
-  ).padStart(2, '0');
+  oldXp: number;
+  newXp: number;
+
+  oldLevel: number;
+  newLevel: number;
+
+  leveledUp: boolean;
+
+  weightPrBroken: boolean;
+  repPrBroken: boolean;
+
+  newWeightMax: number;
+  newRepMax: number;
+};
+
+export type SaveWorkoutResult = {
+  workoutId: number;
+
+  totalXpEarned: number;
+
+  playerXp: number;
+  playerLevel: number;
+
+  progressionUpdated: boolean;
+
+  exerciseXp: ExerciseXpAward[];
+};
+
+// ============================================
+// HELPERS
+// ============================================
+
+function formatLocalDate(
+  date: Date
+) {
+  const year =
+    date.getFullYear();
+
+  const month =
+    String(
+      date.getMonth() + 1
+    ).padStart(
+      2,
+      '0'
+    );
+
+  const day =
+    String(
+      date.getDate()
+    ).padStart(
+      2,
+      '0'
+    );
 
   return `${year}-${month}-${day}`;
 }
 
-async function getCurrentUserId() {
+// ============================================
+// EXERCISE LIBRARY
+// ============================================
+
+export async function getExerciseLibrary() {
   const {
-    data: { user },
+    data,
     error,
-  } = await supabase.auth.getUser();
+  } =
+    await supabase
+      .from('exercises')
+      .select(`
+        exercise_id,
+        exercise_name,
+        muscle_group
+      `)
+      .order(
+        'exercise_name',
+        {
+          ascending: true,
+        }
+      );
 
   if (error) {
     throw error;
+  }
+
+  return (
+    data ??
+    []
+  ) as ExerciseLibraryItem[];
+}
+
+// ============================================
+// PREVIOUS EXERCISE SETS
+// ============================================
+
+export async function getPreviousExerciseSets(
+  exerciseId: number
+): Promise<PreviousSet[]> {
+  const {
+    data: {
+      user,
+    },
+    error:
+      userError,
+  } =
+    await supabase.auth.getUser();
+
+  if (userError) {
+    throw userError;
   }
 
   if (!user) {
@@ -62,194 +165,668 @@ async function getCurrentUserId() {
     );
   }
 
-  return user.id;
-}
-
-export async function getExerciseLibrary(): Promise<
-  ExerciseLibraryItem[]
-> {
-  const { data, error } =
+  /*
+    Find this user's most recent
+    workout containing the exercise.
+  */
+  const {
+    data,
+    error,
+  } =
     await supabase
-      .from('exercises')
+      .from(
+        'workout_exercises'
+      )
       .select(`
-        exercise_id,
-        exercise_name,
-        muscle_group
+        workout_exercise_id,
+        workout_id,
+
+        workouts!inner (
+          user_id,
+          workout_date,
+          start_time
+        ),
+
+        workout_sets (
+          set_number,
+          weight,
+          reps,
+          completed
+        )
       `)
-      .order('muscle_group')
-      .order('exercise_name');
+      .eq(
+        'exercise_id',
+        exerciseId
+      )
+      .eq(
+        'workouts.user_id',
+        user.id
+      )
+      .order(
+        'workout_id',
+        {
+          ascending: false,
+        }
+      )
+      .limit(1);
 
   if (error) {
     throw error;
   }
 
-  return data ?? [];
+  const previousWorkout =
+    data?.[0];
+
+  if (
+    !previousWorkout
+  ) {
+    return [];
+  }
+
+  const rawSets =
+    previousWorkout
+      .workout_sets ??
+    [];
+
+  return rawSets
+    .filter(
+      (set: any) =>
+        set.completed
+    )
+    .map(
+      (
+        set: any
+      ): PreviousSet => ({
+        set_number:
+          Number(
+            set.set_number
+          ),
+
+        weight:
+          Number(
+            set.weight
+          ) || 0,
+
+        reps:
+          Number(
+            set.reps
+          ) || 0,
+      })
+    )
+    .sort(
+      (a, b) =>
+        a.set_number -
+        b.set_number
+    );
 }
 
-export async function saveWorkout(
-  input: SaveWorkoutInput
+// ============================================
+// PROGRESSION / XP
+// ============================================
+
+async function awardWorkoutXp(
+  userId: string,
+  exercises:
+    WorkoutExerciseInput[]
 ) {
-  const userId =
-    await getCurrentUserId();
+  const exerciseIds =
+    exercises.map(
+      (exercise) =>
+        exercise.exerciseId
+    );
 
   /*
-    Only save exercises that actually
-    have completed sets.
+    Read the user's current
+    progression for the exercises
+    involved in this workout.
   */
-  const completedExercises =
-    input.exercises
-      .map((exercise) => ({
-        ...exercise,
+  const {
+    data:
+      existingStats,
+    error:
+      statsError,
+  } =
+    await supabase
+      .from(
+        'user_exercise_stats'
+      )
+      .select(`
+        exercise_id,
+        weight_max,
+        rep_max,
+        rank_value,
+        xp,
+        level,
+        total_sets,
+        total_reps,
+        total_volume
+      `)
+      .eq(
+        'user_id',
+        userId
+      )
+      .in(
+        'exercise_id',
+        exerciseIds
+      );
 
-        sets:
-          exercise.sets.filter(
-            (set) =>
-              set.completed
-          ),
-      }))
-      .filter(
-        (exercise) =>
-          exercise.sets.length >
-          0
+  if (statsError) {
+    throw statsError;
+  }
+
+  const existingMap =
+    new Map<
+      number,
+      any
+    >();
+
+  (
+    existingStats ?? []
+  ).forEach(
+    (stat) => {
+      existingMap.set(
+        Number(
+          stat.exercise_id
+        ),
+        stat
+      );
+    }
+  );
+
+  const rowsToSave:
+    any[] = [];
+
+  const awards:
+    ExerciseXpAward[] =
+    [];
+
+  for (
+    const exercise of
+    exercises
+  ) {
+    const current =
+      existingMap.get(
+        exercise.exerciseId
+      );
+
+    const oldXp =
+      Number(
+        current?.xp
+      ) || 0;
+
+    const oldLevel =
+      Number(
+        current?.level
+      ) || 1;
+
+    const previousWeightMax =
+      Number(
+        current?.weight_max
+      ) || 0;
+
+    const previousRepMax =
+      Number(
+        current?.rep_max
+      ) || 0;
+
+    const result =
+      calculateExerciseWorkoutXp(
+        exercise.sets.map(
+          (set) => ({
+            weight:
+              set.weight,
+
+            reps:
+              set.reps,
+
+            completed:
+              set.completed,
+          })
+        ),
+
+        previousWeightMax,
+        previousRepMax
+      );
+
+    const newXp =
+      oldXp +
+      result.xpEarned;
+
+    const newLevel =
+      getLevelFromXp(
+        newXp
+      );
+
+    rowsToSave.push({
+      user_id:
+        userId,
+
+      exercise_id:
+        exercise.exerciseId,
+
+      weight_max:
+        result.newWeightMax,
+
+      rep_max:
+        result.newRepMax,
+
+      /*
+        Leave rank_value alone
+        for now.
+
+        Chris/Alex can build the
+        actual rank system later.
+      */
+      rank_value:
+        Number(
+          current?.rank_value
+        ) || 0,
+
+      xp:
+        newXp,
+
+      level:
+        newLevel,
+
+      total_sets:
+        (
+          Number(
+            current?.total_sets
+          ) || 0
+        ) +
+        result.totalSets,
+
+      total_reps:
+        (
+          Number(
+            current?.total_reps
+          ) || 0
+        ) +
+        result.totalReps,
+
+      total_volume:
+        (
+          Number(
+            current?.total_volume
+          ) || 0
+        ) +
+        result.totalVolume,
+
+      updated_at:
+        new Date()
+          .toISOString(),
+    });
+
+    awards.push({
+      exerciseId:
+        exercise.exerciseId,
+
+      exerciseName:
+        exercise.exerciseName,
+
+      xpEarned:
+        result.xpEarned,
+
+      oldXp,
+
+      newXp,
+
+      oldLevel,
+
+      newLevel,
+
+      leveledUp:
+        newLevel >
+        oldLevel,
+
+      weightPrBroken:
+        result.weightPrBroken,
+
+      repPrBroken:
+        result.repPrBroken,
+
+      newWeightMax:
+        result.newWeightMax,
+
+      newRepMax:
+        result.newRepMax,
+    });
+  }
+
+  /*
+    Insert new exercise progression
+    rows or update existing ones.
+  */
+  if (
+    rowsToSave.length >
+    0
+  ) {
+    const {
+      error:
+        upsertError,
+    } =
+      await supabase
+        .from(
+          'user_exercise_stats'
+        )
+        .upsert(
+          rowsToSave,
+          {
+            onConflict:
+              'user_id,exercise_id',
+          }
+        );
+
+    if (upsertError) {
+      throw upsertError;
+    }
+  }
+
+  /*
+    Rather than blindly adding XP
+    to profiles.xp, recalculate the
+    player's XP from all exercise XP.
+
+    This keeps overall XP synced with
+    the individual exercise records.
+  */
+  const {
+    data:
+      allExerciseStats,
+    error:
+      allStatsError,
+  } =
+    await supabase
+      .from(
+        'user_exercise_stats'
+      )
+      .select('xp')
+      .eq(
+        'user_id',
+        userId
       );
 
   if (
-    completedExercises.length ===
-    0
+    allStatsError
   ) {
+    throw allStatsError;
+  }
+
+  const playerXp =
+    (
+      allExerciseStats ??
+      []
+    ).reduce(
+      (
+        total,
+        stat
+      ) =>
+        total +
+        (
+          Number(
+            stat.xp
+          ) || 0
+        ),
+      0
+    );
+
+  const playerLevel =
+    getLevelFromXp(
+      playerXp
+    );
+
+  const {
+    error:
+      profileError,
+  } =
+    await supabase
+      .from('profiles')
+      .update({
+        xp:
+          playerXp,
+
+        level:
+          playerLevel,
+      })
+      .eq(
+        'user_id',
+        userId
+      );
+
+  if (
+    profileError
+  ) {
+    throw profileError;
+  }
+
+  const totalXpEarned =
+    awards.reduce(
+      (
+        total,
+        award
+      ) =>
+        total +
+        award.xpEarned,
+      0
+    );
+
+  return {
+    awards,
+
+    totalXpEarned,
+
+    playerXp,
+
+    playerLevel,
+  };
+}
+
+// ============================================
+// SAVE WORKOUT
+// ============================================
+
+export async function saveWorkout(
+  input:
+    SaveWorkoutInput
+): Promise<SaveWorkoutResult> {
+  const {
+    data: {
+      user,
+    },
+    error:
+      userError,
+  } =
+    await supabase.auth.getUser();
+
+  if (userError) {
+    throw userError;
+  }
+
+  if (!user) {
     throw new Error(
-      'Complete at least one set before saving the workout.'
+      'No user is currently logged in.'
     );
   }
 
-  let workoutId:
-    | number
-    | null = null;
+  /*
+    Only exercises containing at
+    least one completed set should
+    actually be saved.
+  */
+  const exercises =
+    input.exercises
+      .map(
+        (exercise) => ({
+          ...exercise,
 
-  try {
-    const durationMinutes =
-      Math.max(
-        1,
-        Math.round(
-          (input.endTime.getTime() -
-            input.startTime.getTime()) /
-            60000
-        )
+          sets:
+            exercise.sets.filter(
+              (set) =>
+                set.completed
+            ),
+        })
+      )
+      .filter(
+        (exercise) =>
+          exercise.sets
+            .length > 0
       );
 
-    let workoutName =
-      input.workoutName?.trim();
+  if (
+    exercises.length ===
+    0
+  ) {
+    throw new Error(
+      'There are no completed sets to save.'
+    );
+  }
 
-    if (!workoutName) {
-      if (
-        completedExercises.length ===
-        1
-      ) {
-        workoutName =
-          completedExercises[0]
-            .exerciseName;
-      } else {
-        workoutName = `${
-          completedExercises[0]
-            .exerciseName
-        } + ${
-          completedExercises.length -
-          1
-        } more`;
-      }
-    }
+  const durationMinutes =
+    Math.max(
+      0,
 
-    /*
-      Create one workout row.
-    */
+      Math.round(
+        (
+          input.endTime.getTime() -
+          input.startTime.getTime()
+        ) /
+          60000
+      )
+    );
+
+  let createdWorkoutId:
+    number | null =
+    null;
+
+  try {
+    // ----------------------------------------
+    // CREATE WORKOUT
+    // ----------------------------------------
+
     const {
-      data: workout,
-      error: workoutError,
-    } = await supabase
-      .from('workouts')
-      .insert({
-        user_id: userId,
+      data:
+        workout,
+      error:
+        workoutError,
+    } =
+      await supabase
+        .from(
+          'workouts'
+        )
+        .insert({
+          user_id:
+            user.id,
 
-        workout_name:
-          workoutName,
+          workout_name:
+            input.workoutName ??
+            'Workout',
 
-        workout_date:
-          formatLocalDate(
-            input.endTime
-          ),
+          workout_date:
+            formatLocalDate(
+              input.startTime
+            ),
 
-        start_time:
-          input.startTime.toISOString(),
+          start_time:
+            input.startTime.toISOString(),
 
-        end_time:
-          input.endTime.toISOString(),
+          end_time:
+            input.endTime.toISOString(),
 
-        duration_minutes:
-          durationMinutes,
-      })
-      .select('workout_id')
-      .single();
+          duration_minutes:
+            durationMinutes,
+        })
+        .select(
+          'workout_id'
+        )
+        .single();
 
-    if (workoutError) {
+    if (
+      workoutError
+    ) {
       throw workoutError;
     }
 
-    workoutId =
-      workout.workout_id;
+    if (!workout) {
+      throw new Error(
+        'Workout was created but no workout ID was returned.'
+      );
+    }
 
-    /*
-      Each exercise gets its own
-      workout_exercises row.
-    */
+    createdWorkoutId =
+      Number(
+        workout.workout_id
+      );
+
+    // ----------------------------------------
+    // SAVE EXERCISES + SETS
+    // ----------------------------------------
+
     for (
-      let exerciseIndex = 0;
-      exerciseIndex <
-      completedExercises.length;
-      exerciseIndex++
+      let index = 0;
+      index <
+      exercises.length;
+      index++
     ) {
       const exercise =
-        completedExercises[
-          exerciseIndex
-        ];
+        exercises[index];
 
       const {
         data:
           workoutExercise,
         error:
-          workoutExerciseError,
-      } = await supabase
-        .from(
-          'workout_exercises'
-        )
-        .insert({
-          workout_id:
-            workoutId,
+          exerciseError,
+      } =
+        await supabase
+          .from(
+            'workout_exercises'
+          )
+          .insert({
+            workout_id:
+              createdWorkoutId,
 
-          exercise_id:
-            exercise.exerciseId,
+            exercise_id:
+              exercise.exerciseId,
 
-          exercise_order:
-            exerciseIndex + 1,
-        })
-        .select(
-          'workout_exercise_id'
-        )
-        .single();
+            exercise_order:
+              index + 1,
+          })
+          .select(
+            'workout_exercise_id'
+          )
+          .single();
 
       if (
-        workoutExerciseError
+        exerciseError
       ) {
-        throw workoutExerciseError;
+        throw exerciseError;
       }
+
+      if (
+        !workoutExercise
+      ) {
+        throw new Error(
+          `Could not create workout exercise for ${exercise.exerciseName}.`
+        );
+      }
+
+      const workoutExerciseId =
+        Number(
+          workoutExercise.workout_exercise_id
+        );
 
       const setRows =
         exercise.sets.map(
-          (set, index) => ({
+          (
+            set,
+            setIndex
+          ) => ({
             workout_exercise_id:
-              workoutExercise.workout_exercise_id,
+              workoutExerciseId,
 
             set_number:
-              index + 1,
+              set.setNumber ??
+              setIndex +
+                1,
 
             weight:
               set.weight,
@@ -257,231 +834,141 @@ export async function saveWorkout(
             reps:
               set.reps,
 
-            completed: true,
+            completed:
+              true,
           })
         );
 
-      if (
-        setRows.length > 0
-      ) {
-        const {
-          error: setsError,
-        } = await supabase
+      const {
+        error:
+          setsError,
+      } =
+        await supabase
           .from(
             'workout_sets'
           )
-          .insert(setRows);
+          .insert(
+            setRows
+          );
 
-        if (setsError) {
-          throw setsError;
-        }
+      if (setsError) {
+        throw setsError;
       }
     }
-
-    console.log(
-      'Workout saved successfully:',
-      workoutId
-    );
-
-    return {
-      workoutId,
-    };
   } catch (error) {
-    console.error(
-      'Error saving workout:',
-      error
-    );
-
     /*
-      If something fails after the
-      workout was created, delete
-      the workout.
-
-      Your cascade rules should
-      remove its exercises/sets too.
+      If workout creation fails
+      halfway through, deleting the
+      workout cascades to its
+      workout_exercises and sets.
     */
     if (
-      workoutId !== null
+      createdWorkoutId !==
+      null
     ) {
-      await supabase
-        .from('workouts')
-        .delete()
-        .eq(
-          'workout_id',
-          workoutId
+      const {
+        error:
+          cleanupError,
+      } =
+        await supabase
+          .from(
+            'workouts'
+          )
+          .delete()
+          .eq(
+            'workout_id',
+            createdWorkoutId
+          );
+
+      if (
+        cleanupError
+      ) {
+        console.error(
+          'Workout cleanup failed:',
+          cleanupError
         );
+      }
     }
 
     throw error;
   }
-}
 
-export async function getPreviousExerciseSets(
-  exerciseId: number
-): Promise<PreviousSet[]> {
-  const userId =
-    await getCurrentUserId();
+  // ==========================================
+  // AWARD XP
+  // ==========================================
+  //
+  // The workout is already safely saved at
+  // this point.
+  //
+  // If progression ever has an unexpected
+  // issue, we DON'T delete the user's actual
+  // workout history.
+  // ==========================================
 
-  /*
-    Find this user's workouts
-    newest first.
-  */
-  const {
-    data: workouts,
-    error: workoutError,
-  } = await supabase
-    .from('workouts')
-    .select(`
-      workout_id,
-      end_time
-    `)
-    .eq(
-      'user_id',
-      userId
-    )
-    .not(
-      'end_time',
-      'is',
-      null
-    )
-    .order(
-      'end_time',
-      {
-        ascending: false,
-      }
-    );
-
-  if (workoutError) {
-    throw workoutError;
-  }
-
-  if (
-    !workouts ||
-    workouts.length === 0
-  ) {
-    return [];
-  }
-
-  const workoutIds =
-    workouts.map(
-      (workout) =>
-        workout.workout_id
-    );
-
-  /*
-    Find every instance of the
-    requested exercise in those
-    workouts.
-  */
-  const {
-    data: exerciseRows,
-    error: exerciseError,
-  } = await supabase
-    .from(
-      'workout_exercises'
-    )
-    .select(`
-      workout_exercise_id,
-      workout_id
-    `)
-    .eq(
-      'exercise_id',
-      exerciseId
-    )
-    .in(
-      'workout_id',
-      workoutIds
-    );
-
-  if (exerciseError) {
-    throw exerciseError;
-  }
-
-  if (
-    !exerciseRows ||
-    exerciseRows.length === 0
-  ) {
-    return [];
-  }
-
-  let previousWorkoutExerciseId:
-    | number
-    | null = null;
-
-  /*
-    workouts is already sorted
-    newest -> oldest.
-  */
-  for (
-    const workout of workouts
-  ) {
-    const match =
-      exerciseRows.find(
-        (row) =>
-          row.workout_id ===
-          workout.workout_id
+  try {
+    const progression =
+      await awardWorkoutXp(
+        user.id,
+        exercises
       );
 
-    if (match) {
-      previousWorkoutExerciseId =
-        match.workout_exercise_id;
-
-      break;
-    }
-  }
-
-  if (
-    previousWorkoutExerciseId ===
-    null
-  ) {
-    return [];
-  }
-
-  const {
-    data: previousSets,
-    error: setsError,
-  } = await supabase
-    .from('workout_sets')
-    .select(`
-      set_number,
-      weight,
-      reps
-    `)
-    .eq(
-      'workout_exercise_id',
-      previousWorkoutExerciseId
-    )
-    .eq(
-      'completed',
-      true
-    )
-    .order(
-      'set_number',
-      {
-        ascending: true,
-      }
+    console.log(
+      'XP awarded:',
+      progression
     );
 
-  if (setsError) {
-    throw setsError;
+    return {
+      workoutId:
+        createdWorkoutId!,
+
+      totalXpEarned:
+        progression.totalXpEarned,
+
+      playerXp:
+        progression.playerXp,
+
+      playerLevel:
+        progression.playerLevel,
+
+      progressionUpdated:
+        true,
+
+      exerciseXp:
+        progression.awards,
+    };
+  } catch (
+    progressionError
+  ) {
+    console.error(
+      'Workout saved, but XP update failed:',
+      progressionError
+    );
+
+    /*
+      Important:
+      don't tell the rest of the app
+      that the workout failed.
+
+      Workout history has already been
+      saved successfully.
+    */
+    return {
+      workoutId:
+        createdWorkoutId!,
+
+      totalXpEarned:
+        0,
+
+      playerXp:
+        0,
+
+      playerLevel:
+        1,
+
+      progressionUpdated:
+        false,
+
+      exerciseXp: [],
+    };
   }
-
-  return (
-    previousSets?.map(
-      (set) => ({
-        set_number:
-          set.set_number,
-
-        weight:
-          Number(
-            set.weight
-          ),
-
-        reps:
-          Number(
-            set.reps
-          ),
-      })
-    ) ?? []
-  );
 }

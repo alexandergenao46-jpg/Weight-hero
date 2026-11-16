@@ -1,6 +1,13 @@
+import XpProgressBar from '@/components/progression/XpProgressBar';
+
 import {
   useActiveWorkout,
 } from '@/contexts/ActiveWorkoutContext';
+
+import {
+  getExerciseProgress,
+  type ExerciseProgress,
+} from '@/services/progressionService';
 
 import {
   supabase,
@@ -8,9 +15,11 @@ import {
 
 import {
   router,
+  useFocusEffect,
 } from 'expo-router';
 
 import {
+  useCallback,
   useEffect,
   useMemo,
   useState,
@@ -26,10 +35,15 @@ import {
   View,
 } from 'react-native';
 
+// ============================================
+// TYPES
+// ============================================
+
 type Exercise = {
   exercise_id: number;
   exercise_name: string;
   muscle_group: string;
+
   instructions:
     | string
     | null;
@@ -39,6 +53,10 @@ type ExerciseGroup = {
   muscle: string;
   items: Exercise[];
 };
+
+// ============================================
+// MUSCLE ORDER
+// ============================================
 
 const muscleOrder = [
   'Upper Chest',
@@ -54,8 +72,15 @@ const muscleOrder = [
   'Upper Back',
 ];
 
+// ============================================
+// MUSCLE GIFS
+// ============================================
+
 const groupGifs:
-  Record<string, any> = {
+  Record<
+    string,
+    any
+  > = {
     'Upper Chest': require('../../assets/gifs/upperchest.gif'),
 
     'Lower Chest': require('../../assets/gifs/lowerchest.gif'),
@@ -79,6 +104,10 @@ const groupGifs:
     'Upper Back': require('../../assets/gifs/upperback.gif'),
   };
 
+// ============================================
+// SCREEN
+// ============================================
+
 export default function ExercisesScreen() {
   const {
     active,
@@ -90,39 +119,56 @@ export default function ExercisesScreen() {
   const [
     exercises,
     setExercises,
-  ] = useState<
-    Exercise[]
-  >([]);
+  ] =
+    useState<
+      Exercise[]
+    >([]);
+
+  const [
+    progression,
+    setProgression,
+  ] =
+    useState<
+      ExerciseProgress[]
+    >([]);
 
   const [
     loading,
     setLoading,
-  ] = useState(true);
+  ] =
+    useState(true);
 
   const [
     errorMessage,
     setErrorMessage,
-  ] = useState('');
+  ] =
+    useState('');
 
   const [
     openGroups,
     setOpenGroups,
-  ] = useState<
-    Record<
-      string,
-      boolean
-    >
-  >({});
+  ] =
+    useState<
+      Record<
+        string,
+        boolean
+      >
+    >({});
 
-  /*
-    Load exercises from Supabase.
-  */
+  // ==========================================
+  // LOAD EXERCISE LIBRARY
+  // ==========================================
+
   useEffect(() => {
     async function loadExercises() {
       try {
-        setLoading(true);
+        setLoading(
+          true
+        );
 
-        setErrorMessage('');
+        setErrorMessage(
+          ''
+        );
 
         const {
           data,
@@ -159,18 +205,96 @@ export default function ExercisesScreen() {
           'Could not load the exercise library.'
         );
       } finally {
-        setLoading(false);
+        setLoading(
+          false
+        );
       }
     }
 
-    loadExercises();
+    void loadExercises();
   }, []);
 
+  // ==========================================
+  // LOAD XP / LEVEL DATA
+  // ==========================================
+
+  const loadProgress =
+    useCallback(
+      async () => {
+        try {
+          const data =
+            await getExerciseProgress();
+
+          setProgression(
+            data
+          );
+        } catch (error) {
+          /*
+            Don't break the exercise
+            library if progression
+            fails to load.
+          */
+          console.error(
+            'Could not load exercise progression:',
+            error
+          );
+        }
+      },
+      []
+    );
+
   /*
-    Convert the flat Supabase
-    exercise list into muscle
-    groups.
+    Refresh every time we return
+    to this screen.
+
+    Example:
+
+    Finish workout
+         ↓
+    XP updates
+         ↓
+    Return to exercises
+         ↓
+    New level/XP appears
   */
+  useFocusEffect(
+    useCallback(() => {
+      void loadProgress();
+    }, [
+      loadProgress,
+    ])
+  );
+
+  // ==========================================
+  // PROGRESSION LOOKUP MAP
+  // ==========================================
+
+  const progressMap =
+    useMemo(() => {
+      const map =
+        new Map<
+          number,
+          ExerciseProgress
+        >();
+
+      progression.forEach(
+        (progress) => {
+          map.set(
+            progress.exerciseId,
+            progress
+          );
+        }
+      );
+
+      return map;
+    }, [
+      progression,
+    ]);
+
+  // ==========================================
+  // GROUP EXERCISES
+  // ==========================================
+
   const groups =
     useMemo<
       ExerciseGroup[]
@@ -202,11 +326,6 @@ export default function ExercisesScreen() {
         }
       );
 
-      /*
-        Display our known muscle
-        groups in the preferred
-        order first.
-      */
       const orderedGroups =
         muscleOrder
           .filter(
@@ -227,10 +346,9 @@ export default function ExercisesScreen() {
           );
 
       /*
-        If the database later gets
-        a new muscle group that is
-        not in muscleOrder, still
-        display it.
+        Still show future muscle
+        groups that aren't in the
+        predefined order.
       */
       grouped.forEach(
         (
@@ -242,12 +360,10 @@ export default function ExercisesScreen() {
               muscle
             )
           ) {
-            orderedGroups.push(
-              {
-                muscle,
-                items,
-              }
-            );
+            orderedGroups.push({
+              muscle,
+              items,
+            });
           }
         }
       );
@@ -256,6 +372,10 @@ export default function ExercisesScreen() {
     }, [
       exercises,
     ]);
+
+  // ==========================================
+  // GROUP OPEN / CLOSE
+  // ==========================================
 
   const toggleGroup = (
     muscle: string
@@ -272,13 +392,10 @@ export default function ExercisesScreen() {
     );
   };
 
-  /*
-    Add an exercise to the
-    persistent active workout.
+  // ==========================================
+  // START / ADD EXERCISE
+  // ==========================================
 
-    If no workout exists yet,
-    start one first.
-  */
   const handleExercisePress =
     async (
       exercise: Exercise
@@ -287,30 +404,25 @@ export default function ExercisesScreen() {
         startWorkout();
       }
 
-      await addExerciseToWorkout(
-        {
-          exercise_id:
-            exercise.exercise_id,
+      await addExerciseToWorkout({
+        exercise_id:
+          exercise.exercise_id,
 
-          exercise_name:
-            exercise.exercise_name,
+        exercise_name:
+          exercise.exercise_name,
 
-          muscle_group:
-            exercise.muscle_group,
-        }
-      );
+        muscle_group:
+          exercise.muscle_group,
+      });
 
-      /*
-        Go to the Workout tab.
-
-        ActiveWorkoutContext keeps
-        the session alive while
-        moving between tabs.
-      */
       router.navigate(
         '/workout'
       );
     };
+
+  // ==========================================
+  // LOADING
+  // ==========================================
 
   if (loading) {
     return (
@@ -334,6 +446,10 @@ export default function ExercisesScreen() {
       </View>
     );
   }
+
+  // ==========================================
+  // UI
+  // ==========================================
 
   return (
     <ScrollView
@@ -376,9 +492,11 @@ export default function ExercisesScreen() {
             styles.subtitle
           }
         >
-          Choose an exercise to add it to your workout.
+          Train exercises to earn XP and increase their level.
         </Text>
       </View>
+
+      {/* Active workout message */}
 
       {active ? (
         <View
@@ -404,6 +522,8 @@ export default function ExercisesScreen() {
         </View>
       ) : null}
 
+      {/* Error */}
+
       {errorMessage ? (
         <Text
           style={
@@ -413,6 +533,8 @@ export default function ExercisesScreen() {
           {errorMessage}
         </Text>
       ) : null}
+
+      {/* Exercise groups */}
 
       {groups.map(
         (group) => {
@@ -430,6 +552,8 @@ export default function ExercisesScreen() {
                 styles.groupContainer
               }
             >
+              {/* Muscle Header */}
+
               <TouchableOpacity
                 style={
                   styles.groupHeader
@@ -509,41 +633,195 @@ export default function ExercisesScreen() {
                 </View>
               </TouchableOpacity>
 
+              {/* Exercises */}
+
               {isOpen &&
                 group.items.map(
                   (
                     exercise
-                  ) => (
-                    <TouchableOpacity
-                      key={
+                  ) => {
+                    const progress =
+                      progressMap.get(
                         exercise.exercise_id
-                      }
-                      style={
-                        styles.card
-                      }
-                      activeOpacity={
-                        0.7
-                      }
-                      onPress={() =>
-                        void handleExercisePress(
-                          exercise
-                        )
-                      }
-                    >
-                      <View
+                      );
+
+                    /*
+                      If the user has
+                      never trained the
+                      exercise:
+
+                      XP = 0
+                      Level = 1
+                    */
+                    const xp =
+                      progress?.xp ??
+                      0;
+
+                    const level =
+                      progress?.level ??
+                      1;
+
+                    const weightMax =
+                      progress?.weightMax ??
+                      0;
+
+                    return (
+                      <TouchableOpacity
+                        key={
+                          exercise.exercise_id
+                        }
                         style={
-                          styles.exerciseTextArea
+                          styles.card
+                        }
+                        activeOpacity={
+                          0.7
+                        }
+                        onPress={() =>
+                          void handleExercisePress(
+                            exercise
+                          )
                         }
                       >
-                        <Text
+                        {/* Top */}
+
+                        <View
                           style={
-                            styles.exerciseName
+                            styles.exerciseTop
                           }
                         >
-                          {
-                            exercise.exercise_name
+                          <View
+                            style={
+                              styles.exerciseTextArea
+                            }
+                          >
+                            <Text
+                              style={
+                                styles.exerciseName
+                              }
+                            >
+                              {
+                                exercise.exercise_name
+                              }
+                            </Text>
+
+                            <Text
+                              style={
+                                styles.exerciseLevel
+                              }
+                            >
+                              Level{' '}
+                              {level}
+                            </Text>
+                          </View>
+
+                          <Text
+                            style={
+                              styles.addText
+                            }
+                          >
+                            +
+                          </Text>
+                        </View>
+
+                        {/* XP Bar */}
+
+                        <View
+                          style={
+                            styles.xpContainer
                           }
-                        </Text>
+                        >
+                          <XpProgressBar
+                            totalXp={
+                              xp
+                            }
+                            width={
+                              230
+                            }
+                          />
+                        </View>
+
+                        {/* Stats */}
+
+                        <View
+                          style={
+                            styles.statsRow
+                          }
+                        >
+                          <View
+                            style={
+                              styles.stat
+                            }
+                          >
+                            <Text
+                              style={
+                                styles.statLabel
+                              }
+                            >
+                              Weight PR
+                            </Text>
+
+                            <Text
+                              style={
+                                styles.statValue
+                              }
+                            >
+                              {weightMax >
+                              0
+                                ? `${weightMax} lb`
+                                : '--'}
+                            </Text>
+                          </View>
+
+                          <View
+                            style={
+                              styles.stat
+                            }
+                          >
+                            <Text
+                              style={
+                                styles.statLabel
+                              }
+                            >
+                              Sets
+                            </Text>
+
+                            <Text
+                              style={
+                                styles.statValue
+                              }
+                            >
+                              {progress?.totalSets ??
+                                0}
+                            </Text>
+                          </View>
+
+                          <View
+                            style={
+                              styles.stat
+                            }
+                          >
+                            <Text
+                              style={
+                                styles.statLabel
+                              }
+                            >
+                              Volume
+                            </Text>
+
+                            <Text
+                              style={
+                                styles.statValue
+                              }
+                            >
+                              {Math.round(
+                                progress?.totalVolume ??
+                                  0
+                              ).toLocaleString()}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {/* Instructions */}
 
                         {exercise.instructions ? (
                           <Text
@@ -559,17 +837,9 @@ export default function ExercisesScreen() {
                             }
                           </Text>
                         ) : null}
-                      </View>
-
-                      <Text
-                        style={
-                          styles.addText
-                        }
-                      >
-                        +
-                      </Text>
-                    </TouchableOpacity>
-                  )
+                      </TouchableOpacity>
+                    );
+                  }
                 )}
             </View>
           );
@@ -578,6 +848,10 @@ export default function ExercisesScreen() {
     </ScrollView>
   );
 }
+
+// ============================================
+// STYLES
+// ============================================
 
 const styles =
   StyleSheet.create({
@@ -761,12 +1035,14 @@ const styles =
       backgroundColor:
         '#1E293B',
 
-      borderRadius: 10,
+      borderRadius: 12,
 
       padding: 15,
 
       marginTop: 8,
+    },
 
+    exerciseTop: {
       flexDirection:
         'row',
 
@@ -783,9 +1059,75 @@ const styles =
     exerciseName: {
       color: '#FFFFFF',
 
-      fontSize: 16,
+      fontSize: 17,
+
+      fontWeight: '900',
+    },
+
+    exerciseLevel: {
+      color: '#BCF16E',
+
+      fontSize: 13,
 
       fontWeight: '800',
+
+      marginTop: 3,
+    },
+
+    addText: {
+      color: '#BCF16E',
+
+      fontSize: 28,
+
+      fontWeight: '900',
+    },
+
+    xpContainer: {
+      marginTop: 12,
+
+      alignItems:
+        'flex-start',
+    },
+
+    statsRow: {
+      flexDirection:
+        'row',
+
+      marginTop: 12,
+
+      gap: 8,
+    },
+
+    stat: {
+      flex: 1,
+
+      backgroundColor:
+        '#111827',
+
+      borderRadius: 8,
+
+      padding: 8,
+
+      alignItems:
+        'center',
+    },
+
+    statLabel: {
+      color: '#9CA3AF',
+
+      fontSize: 10,
+
+      fontWeight: '700',
+    },
+
+    statValue: {
+      color: '#FFFFFF',
+
+      fontSize: 12,
+
+      fontWeight: '900',
+
+      marginTop: 2,
     },
 
     instructions: {
@@ -795,14 +1137,6 @@ const styles =
 
       lineHeight: 17,
 
-      marginTop: 5,
-    },
-
-    addText: {
-      color: '#BCF16E',
-
-      fontSize: 28,
-
-      fontWeight: '900',
+      marginTop: 12,
     },
   });

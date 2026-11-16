@@ -1,3 +1,5 @@
+import ExerciseProgressSection from '@/components/stats/ExerciseProgressSection';
+
 import StatsPeriodSelector from '@/components/stats/StatsPeriodSelector';
 
 import StatsSummary from '@/components/stats/StatsSummary';
@@ -93,6 +95,8 @@ export default function HistoryScreen() {
         Stats
       </Text>
 
+      {/* Day / Week / Month */}
+
       <StatsPeriodSelector
         range={
           history.range
@@ -114,17 +118,31 @@ export default function HistoryScreen() {
         }
       />
 
+      {/* Overall statistics */}
+
       <StatsSummary
         stats={
           history.stats
         }
       />
 
+      {/* Overall volume graph */}
+
       <VolumeLineChart
         data={
           history.progressData
         }
       />
+
+      {/* ====================================
+          EXERCISE XP / LEVEL PROGRESSION
+          ==================================== */}
+
+      <ExerciseProgressSection />
+
+      {/* ====================================
+          WORKOUT HISTORY
+          ==================================== */}
 
       <Text
         style={

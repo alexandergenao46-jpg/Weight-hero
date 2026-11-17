@@ -1,184 +1,521 @@
-import XpProgressBar from '@/components/progression/XpProgressBar';
+import ExerciseProgressCard from '@/components/stats/ExerciseProgressCard';
 
 import {
-    getExerciseProgress,
-    type ExerciseProgress,
+  getExerciseProgress,
+  type ExerciseProgress,
 } from '@/services/progressionService';
 
 import { supabase } from '@/services/supabase';
 
-import { useFocusEffect } from 'expo-router';
+import {
+  router,
+  useFocusEffect,
+} from 'expo-router';
 
 import {
-    useCallback,
-    useState,
+  useCallback,
+  useState,
 } from 'react';
 
 import {
-    ActivityIndicator,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 
-type ExerciseDisplay = ExerciseProgress & {
-  exerciseName: string;
-  muscleGroup: string;
+// ============================================
+// TYPES
+// ============================================
+
+type ExercisePerformance = {
+  bestWeight: number;
+  bestReps: number;
+
+  maxVolume: number;
+
+  estimatedOneRepMax: number;
+
+  oneRepMaxWeight: number;
+  oneRepMaxReps: number;
 };
+
+type ExerciseDisplay =
+  ExerciseProgress & {
+    exerciseName: string;
+
+    muscleGroup: string;
+
+    bestWeight: number;
+    bestReps: number;
+
+    maxVolume: number;
+
+    estimatedOneRepMax: number;
+
+    oneRepMaxWeight: number;
+    oneRepMaxReps: number;
+  };
+
+// ============================================
+// COMPONENT
+// ============================================
 
 export default function ExerciseProgressSection() {
   const [
     exercises,
     setExercises,
-  ] = useState<
-    ExerciseDisplay[]
-  >([]);
+  ] =
+    useState<
+      ExerciseDisplay[]
+    >([]);
 
   const [
     loading,
     setLoading,
-  ] = useState(true);
+  ] =
+    useState(true);
 
   const [
     errorMessage,
     setErrorMessage,
-  ] = useState('');
+  ] =
+    useState('');
+
+  // ==========================================
+  // LOAD PROGRESSION
+  // ==========================================
 
   const loadProgress =
-    useCallback(async () => {
-      try {
-        setLoading(true);
-        setErrorMessage('');
+    useCallback(
+      async () => {
+        try {
+          setLoading(true);
 
-        /*
-          First load the user's
-          progression records.
-        */
-        const progress =
-          await getExerciseProgress();
+          setErrorMessage('');
 
-        if (
-          progress.length === 0
-        ) {
-          setExercises([]);
-          return;
-        }
+          // ==================================
+          // CURRENT USER
+          // ==================================
 
-        const exerciseIds =
-          progress.map(
-            (item) =>
-              item.exerciseId
-          );
+          const {
+            data: {
+              user,
+            },
 
-        /*
-          Then get the exercise names
-          belonging to those IDs.
-        */
-        const {
-          data:
-            exerciseRows,
-          error,
-        } =
-          await supabase
-            .from('exercises')
-            .select(`
-              exercise_id,
-              exercise_name,
-              muscle_group
-            `)
-            .in(
-              'exercise_id',
-              exerciseIds
-            );
+            error:
+              userError,
+          } =
+            await supabase.auth.getUser();
 
-        if (error) {
-          throw error;
-        }
+          if (
+            userError
+          ) {
+            throw userError;
+          }
 
-        const nameMap =
-          new Map<
-            number,
-            {
-              name: string;
-              group: string;
-            }
-          >();
-
-        (
-          exerciseRows ?? []
-        ).forEach(
-          (exercise) => {
-            nameMap.set(
-              Number(
-                exercise.exercise_id
-              ),
-              {
-                name:
-                  exercise.exercise_name,
-
-                group:
-                  exercise.muscle_group,
-              }
+          if (!user) {
+            throw new Error(
+              'No user is currently logged in.'
             );
           }
-        );
 
-        const combined =
-          progress
-            .map(
-              (
-                item
-              ): ExerciseDisplay => {
-                const info =
-                  nameMap.get(
-                    item.exerciseId
-                  );
+          // ==================================
+          // XP / LEVEL PROGRESSION
+          // ==================================
 
-                return {
-                  ...item,
+          const progress =
+            await getExerciseProgress();
 
-                  exerciseName:
-                    info?.name ??
-                    'Exercise',
+          if (
+            progress.length ===
+            0
+          ) {
+            setExercises([]);
 
-                  muscleGroup:
-                    info?.group ??
-                    '',
-                };
-              }
-            )
-            .sort(
-              (a, b) =>
-                b.level -
-                  a.level ||
-                b.xp -
-                  a.xp ||
-                a.exerciseName.localeCompare(
-                  b.exerciseName
-                )
+            return;
+          }
+
+          const exerciseIds =
+            progress.map(
+              (item) =>
+                item.exerciseId
             );
 
-        setExercises(
-          combined
-        );
-      } catch (error) {
-        console.error(
-          'Could not load exercise progress:',
+          // ==================================
+          // EXERCISE INFORMATION
+          // ==================================
+
+          const {
+            data:
+              exerciseRows,
+
+            error:
+              exerciseError,
+          } =
+            await supabase
+              .from(
+                'exercises'
+              )
+              .select(`
+                exercise_id,
+                exercise_name,
+                muscle_group
+              `)
+              .in(
+                'exercise_id',
+                exerciseIds
+              );
+
+          if (
+            exerciseError
+          ) {
+            throw exerciseError;
+          }
+
+          const nameMap =
+            new Map<
+              number,
+              {
+                name:
+                  string;
+
+                group:
+                  string;
+              }
+            >();
+
+          (
+            exerciseRows ??
+            []
+          ).forEach(
+            (
+              exercise
+            ) => {
+              nameMap.set(
+                Number(
+                  exercise.exercise_id
+                ),
+
+                {
+                  name:
+                    exercise.exercise_name,
+
+                  group:
+                    exercise.muscle_group,
+                }
+              );
+            }
+          );
+
+          // ==================================
+          // WORKOUT HISTORY
+          // ==================================
+
+          const {
+            data:
+              workoutExerciseRows,
+
+            error:
+              historyError,
+          } =
+            await supabase
+              .from(
+                'workout_exercises'
+              )
+              .select(`
+                exercise_id,
+
+                workouts!inner (
+                  user_id
+                ),
+
+                workout_sets (
+                  set_number,
+                  weight,
+                  reps,
+                  completed
+                )
+              `)
+              .eq(
+                'workouts.user_id',
+                user.id
+              )
+              .in(
+                'exercise_id',
+                exerciseIds
+              );
+
+          if (
+            historyError
+          ) {
+            throw historyError;
+          }
+
+          // ==================================
+          // BUILD PERFORMANCE DATA
+          // ==================================
+
+          const performanceMap =
+            new Map<
+              number,
+              ExercisePerformance
+            >();
+
+          (
+            workoutExerciseRows ??
+            []
+          ).forEach(
+            (
+              row: any
+            ) => {
+              const exerciseId =
+                Number(
+                  row.exercise_id
+                );
+
+              const current =
+                performanceMap.get(
+                  exerciseId
+                ) ?? {
+                  bestWeight:
+                    0,
+
+                  bestReps:
+                    0,
+
+                  maxVolume:
+                    0,
+
+                  estimatedOneRepMax:
+                    0,
+
+                  oneRepMaxWeight:
+                    0,
+
+                  oneRepMaxReps:
+                    0,
+                };
+
+              let workoutVolume =
+                0;
+
+              const sets =
+                row.workout_sets ??
+                [];
+
+              sets.forEach(
+                (
+                  set: any
+                ) => {
+                  if (
+                    !set.completed
+                  ) {
+                    return;
+                  }
+
+                  const weight =
+                    Number(
+                      set.weight
+                    ) || 0;
+
+                  const reps =
+                    Number(
+                      set.reps
+                    ) || 0;
+
+                  // ==========================
+                  // VOLUME
+                  // ==========================
+
+                  workoutVolume +=
+                    weight *
+                    reps;
+
+                  // ==========================
+                  // HEAVIEST SET
+                  // ==========================
+
+                  if (
+                    weight >
+                      current.bestWeight ||
+                    (
+                      weight ===
+                        current.bestWeight &&
+                      reps >
+                        current.bestReps
+                    )
+                  ) {
+                    current.bestWeight =
+                      weight;
+
+                    current.bestReps =
+                      reps;
+                  }
+
+                  // ==========================
+                  // ESTIMATED 1RM
+                  // ==========================
+
+                  if (
+                    weight >
+                      0 &&
+                    reps >=
+                      1 &&
+                    reps <=
+                      12
+                  ) {
+                    const estimated =
+                      reps ===
+                      1
+                        ? weight
+
+                        : weight *
+                          (
+                            1 +
+                            reps /
+                              30
+                          );
+
+                    if (
+                      estimated >
+                      current.estimatedOneRepMax
+                    ) {
+                      current.estimatedOneRepMax =
+                        estimated;
+
+                      current.oneRepMaxWeight =
+                        weight;
+
+                      current.oneRepMaxReps =
+                        reps;
+                    }
+                  }
+                }
+              );
+
+              // ==============================
+              // MAX SINGLE-WORKOUT VOLUME
+              // ==============================
+
+              current.maxVolume =
+                Math.max(
+                  current.maxVolume,
+
+                  workoutVolume
+                );
+
+              performanceMap.set(
+                exerciseId,
+
+                current
+              );
+            }
+          );
+
+          // ==================================
+          // COMBINE EVERYTHING
+          // ==================================
+
+          const combined =
+            progress
+              .map(
+                (
+                  item
+                ): ExerciseDisplay => {
+                  const info =
+                    nameMap.get(
+                      item.exerciseId
+                    );
+
+                  const performance =
+                    performanceMap.get(
+                      item.exerciseId
+                    );
+
+                  return {
+                    ...item,
+
+                    exerciseName:
+                      info?.name ??
+                      'Exercise',
+
+                    muscleGroup:
+                      info?.group ??
+                      '',
+
+                    bestWeight:
+                      performance?.bestWeight ??
+                      item.weightMax ??
+                      0,
+
+                    bestReps:
+                      performance?.bestReps ??
+                      item.repMax ??
+                      0,
+
+                    maxVolume:
+                      performance?.maxVolume ??
+                      0,
+
+                    estimatedOneRepMax:
+                      Math.round(
+                        performance?.estimatedOneRepMax ??
+                          0
+                      ),
+
+                    oneRepMaxWeight:
+                      performance?.oneRepMaxWeight ??
+                      0,
+
+                    oneRepMaxReps:
+                      performance?.oneRepMaxReps ??
+                      0,
+                  };
+                }
+              )
+
+              .sort(
+                (
+                  a,
+                  b
+                ) =>
+                  b.level -
+                    a.level ||
+
+                  b.xp -
+                    a.xp ||
+
+                  a.exerciseName.localeCompare(
+                    b.exerciseName
+                  )
+              );
+
+          setExercises(
+            combined
+          );
+        } catch (
           error
-        );
+        ) {
+          console.error(
+            'Could not load exercise progress:',
+            error
+          );
 
-        setErrorMessage(
-          'Could not load exercise progression.'
-        );
-      } finally {
-        setLoading(false);
-      }
-    }, []);
+          setErrorMessage(
+            'Could not load exercise progression.'
+          );
+        } finally {
+          setLoading(false);
+        }
+      },
+      []
+    );
 
-  /*
-    Refresh automatically whenever
-    Stats comes back into focus.
-  */
+  // ==========================================
+  // REFRESH WHEN STATS OPENS
+  // ==========================================
+
   useFocusEffect(
     useCallback(() => {
       void loadProgress();
@@ -186,6 +523,10 @@ export default function ExerciseProgressSection() {
       loadProgress,
     ])
   );
+
+  // ==========================================
+  // UI
+  // ==========================================
 
   return (
     <View
@@ -198,7 +539,7 @@ export default function ExerciseProgressSection() {
           styles.title
         }
       >
-        Exercise Progress
+        Exercise Collection
       </Text>
 
       <Text
@@ -206,8 +547,12 @@ export default function ExerciseProgressSection() {
           styles.subtitle
         }
       >
-        Train exercises to earn XP and increase their individual levels.
+        Train exercises, earn XP, level them up, and build your collection.
       </Text>
+
+      {/* ====================================
+          LOADING
+          ==================================== */}
 
       {loading ? (
         <View
@@ -224,10 +569,14 @@ export default function ExerciseProgressSection() {
               styles.loadingText
             }
           >
-            Loading progression...
+            Loading collection...
           </Text>
         </View>
       ) : null}
+
+      {/* ====================================
+          ERROR
+          ==================================== */}
 
       {errorMessage ? (
         <Text
@@ -235,9 +584,15 @@ export default function ExerciseProgressSection() {
             styles.errorText
           }
         >
-          {errorMessage}
+          {
+            errorMessage
+          }
         </Text>
       ) : null}
+
+      {/* ====================================
+          EMPTY
+          ==================================== */}
 
       {!loading &&
       !errorMessage &&
@@ -253,7 +608,7 @@ export default function ExerciseProgressSection() {
               styles.emptyTitle
             }
           >
-            No exercise XP yet
+            Your collection is empty
           </Text>
 
           <Text
@@ -261,391 +616,310 @@ export default function ExerciseProgressSection() {
               styles.emptyText
             }
           >
-            Finish a workout to begin leveling your exercises.
+            Complete exercises during a workout to unlock their progression cards.
           </Text>
         </View>
       ) : null}
 
-      {exercises.map(
-        (exercise) => (
-          <View
-            key={
-              exercise.exerciseId
-            }
-            style={
-              styles.card
-            }
-          >
-            <View
-              style={
-                styles.header
-              }
-            >
+      {/* ====================================
+          TWO-COLUMN CARD GRID
+          ==================================== */}
+
+      {!loading &&
+      !errorMessage ? (
+        <View
+          style={
+            styles.cardGrid
+          }
+        >
+          {exercises.map(
+            (
+              exercise
+            ) => (
               <View
+                key={
+                  exercise.exerciseId
+                }
                 style={
-                  styles.headerText
+                  styles.cardSlot
                 }
               >
-                <Text
-                  style={
-                    styles.exerciseName
+                <ExerciseProgressCard
+                  exerciseId={
+                    exercise.exerciseId
                   }
-                >
-                  {
+
+                  exerciseName={
                     exercise.exerciseName
                   }
-                </Text>
 
-                <Text
-                  style={
-                    styles.muscleGroup
-                  }
-                >
-                  {
+                  muscleGroup={
                     exercise.muscleGroup
                   }
-                </Text>
-              </View>
 
-              <View
-                style={
-                  styles.levelBadge
-                }
-              >
-                <Text
-                  style={
-                    styles.levelLabel
-                  }
-                >
-                  LVL
-                </Text>
-
-                <Text
-                  style={
-                    styles.levelNumber
-                  }
-                >
-                  {
+                  level={
                     exercise.level
                   }
-                </Text>
-              </View>
-            </View>
 
-            <View
-              style={
-                styles.xpArea
-              }
-            >
-              <XpProgressBar
-                totalXp={
-                  exercise.xp
-                }
-                width={250}
-              />
-            </View>
-
-            <View
-              style={
-                styles.statsRow
-              }
-            >
-              <View
-                style={
-                  styles.stat
-                }
-              >
-                <Text
-                  style={
-                    styles.statLabel
+                  xp={
+                    exercise.xp
                   }
-                >
-                  Weight PR
-                </Text>
 
-                <Text
-                  style={
-                    styles.statValue
+                  bestWeight={
+                    exercise.bestWeight
                   }
-                >
-                  {exercise.weightMax >
-                  0
-                    ? `${exercise.weightMax} lb`
-                    : '--'}
-                </Text>
-              </View>
 
-              <View
-                style={
-                  styles.stat
-                }
-              >
-                <Text
-                  style={
-                    styles.statLabel
+                  bestReps={
+                    exercise.bestReps
                   }
-                >
-                  Rep PR
-                </Text>
 
-                <Text
-                  style={
-                    styles.statValue
+                  maxVolume={
+                    exercise.maxVolume
                   }
-                >
-                  {exercise.repMax >
-                  0
-                    ? exercise.repMax
-                    : '--'}
-                </Text>
-              </View>
 
-              <View
-                style={
-                  styles.stat
-                }
-              >
-                <Text
-                  style={
-                    styles.statLabel
+                  estimatedOneRepMax={
+                    exercise.estimatedOneRepMax
                   }
-                >
-                  Sets
-                </Text>
 
-                <Text
-                  style={
-                    styles.statValue
+                  oneRepMaxWeight={
+                    exercise.oneRepMaxWeight
                   }
-                >
-                  {
+
+                  oneRepMaxReps={
+                    exercise.oneRepMaxReps
+                  }
+
+                  totalSets={
                     exercise.totalSets
                   }
-                </Text>
-              </View>
 
-              <View
-                style={
-                  styles.stat
-                }
-              >
-                <Text
-                  style={
-                    styles.statLabel
+                  totalReps={
+                    exercise.totalReps
                   }
-                >
-                  Volume
-                </Text>
 
-                <Text
-                  style={
-                    styles.statValue
-                  }
-                >
-                  {Math.round(
+                  totalVolume={
                     exercise.totalVolume
-                  ).toLocaleString()}
-                </Text>
+                  }
+
+                  weightPr={
+                    exercise.weightMax
+                  }
+
+                  repPr={
+                    exercise.repMax
+                  }
+
+                  // =================================
+                  // VIEW STATS
+                  // Opens page at the top.
+                  // =================================
+
+                  onViewStats={(
+                    exerciseId
+                  ) => {
+                    router.push({
+                      pathname:
+                        '/exercise/[id]',
+
+                      params: {
+                        id: String(
+                          exerciseId
+                        ),
+                      },
+                    });
+                  }}
+
+                  // =================================
+                  // ABOUT
+                  // Opens same page and tells it
+                  // to scroll to About.
+                  // =================================
+
+                  onAbout={(
+                    exerciseId
+                  ) => {
+                    router.push({
+                      pathname:
+                        '/exercise/[id]',
+
+                      params: {
+                        id: String(
+                          exerciseId
+                        ),
+
+                        section:
+                          'about',
+                      },
+                    });
+                  }}
+                />
               </View>
-            </View>
-          </View>
-        )
-      )}
+            )
+          )}
+        </View>
+      ) : null}
     </View>
   );
 }
 
+// ============================================
+// STYLES
+// ============================================
+
 const styles =
   StyleSheet.create({
     section: {
-      marginBottom: 30,
+      width:
+        '100%',
+
+      marginBottom:
+        32,
     },
 
     title: {
-      color: '#FFFFFF',
+      color:
+        '#FFFFFF',
 
-      fontSize: 24,
+      fontSize:
+        26,
 
-      fontWeight: '900',
+      fontWeight:
+        '900',
     },
 
     subtitle: {
-      color: '#9CA3AF',
+      color:
+        '#9CA3AF',
 
-      fontSize: 13,
+      fontSize:
+        13,
 
-      marginTop: 4,
+      marginTop:
+        4,
 
-      marginBottom: 14,
+      marginBottom:
+        18,
     },
+
+    // ========================================
+    // CARD GRID
+    // ========================================
+
+    cardGrid: {
+      width:
+        '100%',
+
+      maxWidth:
+        720,
+
+      alignSelf:
+        'center',
+
+      flexDirection:
+        'row',
+
+      flexWrap:
+        'wrap',
+
+      justifyContent:
+        'space-between',
+
+      rowGap:
+        18,
+    },
+
+    cardSlot: {
+      width:
+        '48%',
+    },
+
+    // ========================================
+    // LOADING
+    // ========================================
 
     loading: {
       backgroundColor:
         '#1E293B',
 
-      borderRadius: 12,
+      borderRadius:
+        12,
 
-      padding: 18,
+      padding:
+        20,
 
-      alignItems: 'center',
+      alignItems:
+        'center',
     },
 
     loadingText: {
-      color: '#D1D5DB',
+      color:
+        '#D1D5DB',
 
-      marginTop: 8,
+      marginTop:
+        8,
     },
+
+    // ========================================
+    // ERROR
+    // ========================================
 
     errorText: {
-      color: '#F87171',
+      color:
+        '#F87171',
 
-      textAlign: 'center',
+      textAlign:
+        'center',
 
-      marginVertical: 15,
+      marginVertical:
+        15,
     },
+
+    // ========================================
+    // EMPTY
+    // ========================================
 
     emptyCard: {
       backgroundColor:
         '#1E293B',
 
-      borderRadius: 12,
+      borderRadius:
+        14,
 
-      padding: 20,
+      padding:
+        25,
 
-      alignItems: 'center',
+      alignItems:
+        'center',
     },
 
     emptyTitle: {
-      color: '#BCF16E',
+      color:
+        '#BCF16E',
 
-      fontSize: 17,
+      fontSize:
+        18,
 
-      fontWeight: '900',
+      fontWeight:
+        '900',
     },
 
     emptyText: {
-      color: '#9CA3AF',
+      color:
+        '#9CA3AF',
 
-      fontSize: 12,
+      fontSize:
+        12,
 
-      marginTop: 5,
+      lineHeight:
+        18,
 
-      textAlign: 'center',
-    },
+      textAlign:
+        'center',
 
-    card: {
-      backgroundColor:
-        '#1E293B',
+      marginTop:
+        6,
 
-      borderRadius: 14,
-
-      padding: 16,
-
-      marginBottom: 12,
-    },
-
-    header: {
-      flexDirection: 'row',
-
-      alignItems: 'center',
-    },
-
-    headerText: {
-      flex: 1,
-    },
-
-    exerciseName: {
-      color: '#FFFFFF',
-
-      fontSize: 18,
-
-      fontWeight: '900',
-    },
-
-    muscleGroup: {
-      color: '#BCF16E',
-
-      fontSize: 12,
-
-      fontWeight: '700',
-
-      marginTop: 3,
-    },
-
-    levelBadge: {
-      backgroundColor:
-        '#BCF16E',
-
-      borderRadius: 9,
-
-      minWidth: 58,
-
-      paddingVertical: 6,
-
-      alignItems: 'center',
-    },
-
-    levelLabel: {
-      color: '#1E293B',
-
-      fontSize: 9,
-
-      fontWeight: '900',
-    },
-
-    levelNumber: {
-      color: '#1E293B',
-
-      fontSize: 18,
-
-      fontWeight: '900',
-    },
-
-    xpArea: {
-      marginTop: 14,
-
-      alignItems:
-        'flex-start',
-    },
-
-    statsRow: {
-      flexDirection: 'row',
-
-      gap: 7,
-
-      marginTop: 14,
-    },
-
-    stat: {
-      flex: 1,
-
-      backgroundColor:
-        '#111827',
-
-      borderRadius: 8,
-
-      paddingVertical: 8,
-
-      paddingHorizontal: 4,
-
-      alignItems: 'center',
-    },
-
-    statLabel: {
-      color: '#9CA3AF',
-
-      fontSize: 9,
-
-      fontWeight: '700',
-    },
-
-    statValue: {
-      color: '#FFFFFF',
-
-      fontSize: 11,
-
-      fontWeight: '900',
-
-      marginTop: 3,
+      maxWidth:
+        360,
     },
   });

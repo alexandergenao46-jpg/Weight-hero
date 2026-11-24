@@ -36,6 +36,8 @@ export default function WorkoutSessionView() {
   const {
     sessionExercises,
 
+    planCompletion,
+
     startedAt,
 
     elapsedMs,
@@ -359,6 +361,8 @@ export default function WorkoutSessionView() {
 
             exercises:
               exercisesToSave,
+
+            planCompletion,
           });
 
         console.log(

@@ -59,6 +59,8 @@ const rankGifs: Record<string, any> = {
 
   Gold: require('../../../assets/progression/xp/Trial Logo Gold.gif'),
 
+  Platinum: require('../../../assets/progression/xp/Trial Logo Platinum.gif'),
+
   Diamond: require('../../../assets/progression/xp/Trial Logo Diamond.gif'),
 };
 
@@ -84,6 +86,12 @@ const rankThemes = {
   Gold: {
     border: '#FFD700',
     accent: '#FFE66D',
+    background: '#2C2817',
+    dark: '#17140A',
+  },
+  Platinum: {
+    border: '#94f4f7',
+    accent: '#F3F4F6',
     background: '#2C2817',
     dark: '#17140A',
   },

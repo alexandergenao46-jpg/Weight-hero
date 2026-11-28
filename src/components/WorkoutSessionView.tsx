@@ -1,3 +1,5 @@
+import BubbleBurst from '@/components/effects/BubbleBurst';
+
 import AddExerciseModal from '@/components/workout/AddExerciseModal';
 
 import ExerciseCard from '@/components/workout/ExerciseCard';
@@ -86,6 +88,11 @@ export default function WorkoutSessionView() {
     finishError,
     setFinishError,
   ] = useState('');
+
+    const [
+    showBubbles,
+    setShowBubbles,
+  ] = useState(false);
 
   /*
     Load the exercise library
@@ -375,6 +382,15 @@ export default function WorkoutSessionView() {
           active workout after
           successful save.
         */
+
+                  setShowBubbles(true);
+
+        await new Promise((resolve) =>
+          setTimeout(resolve, 2500)
+        );
+
+        setShowBubbles(false);
+
         endWorkout();
       } catch (error) {
         console.error(
@@ -549,6 +565,8 @@ export default function WorkoutSessionView() {
           handleAddExercise
         }
       />
+      
+      <BubbleBurst playing={showBubbles} />
     </View>
   );
 }
@@ -588,7 +606,7 @@ const styles =
 
     emptyWorkoutCard: {
       backgroundColor:
-        '#1E293B',
+        '#4f7911',
 
       borderRadius: 14,
 
@@ -633,7 +651,7 @@ const styles =
     },
 
     addExerciseButtonText: {
-      color: '#1E293B',
+      color: '#4f7911',
 
       fontSize: 16,
 

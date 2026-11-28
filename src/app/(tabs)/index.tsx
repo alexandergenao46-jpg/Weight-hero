@@ -1,7 +1,6 @@
 
 
 import { Stack, router } from 'expo-router';
-import { useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -13,7 +12,6 @@ import { useActiveWorkout } from '../../contexts/ActiveWorkoutContext';
 
 
 export default function WorkoutScreen() {
-  const [showPlansMessage, setShowPlansMessage] = useState(false);
   const { startWorkout } = useActiveWorkout();
 
   return (
@@ -84,9 +82,7 @@ export default function WorkoutScreen() {
           {/* Workout Plans */}
           <Pressable
             style={styles.plansButton}
-            onPress={() =>
-              setShowPlansMessage(!showPlansMessage)
-            }
+            onPress={() => router.push('/plans')}
           >
             <Text style={styles.plansIcon}>▤</Text>
 
@@ -99,15 +95,9 @@ export default function WorkoutScreen() {
             </Text>
 
             <Text style={styles.plansDescription}>
-              Create and organize your routines
+              Choose a pre-made workout routine
             </Text>
           </Pressable>
-
-          {showPlansMessage && (
-            <Text style={styles.message}>
-              Workout Plans will be added next!
-            </Text>
-          )}
 
           {/* Exercise Library Status */}
           <View style={styles.infoCard}>

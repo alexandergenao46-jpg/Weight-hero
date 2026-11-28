@@ -22,6 +22,12 @@ export type WorkoutExerciseInput = {
   sets: WorkoutSetInput[];
 };
 
+export type PlanCompletion = {
+  planKey: string;
+  weekStart: string;
+  dayIndex: number;
+};
+
 type SaveWorkoutInput = {
   workoutName?: string;
 
@@ -29,6 +35,7 @@ type SaveWorkoutInput = {
   endTime: Date;
 
   exercises: WorkoutExerciseInput[];
+  planCompletion?: PlanCompletion | null;
 };
 
 export type PreviousSet = {
@@ -855,6 +862,22 @@ export async function saveWorkout(
         throw setsError;
       }
     }
+    // Mark the planned day only after all completed sets are saved.
+    if (input.planCompletion) {
+      const { error: planError } = await supabase
+        .from('workouts')
+        .update({
+          plan_key: input.planCompletion.planKey,
+          plan_week: input.planCompletion.weekStart,
+          plan_day: input.planCompletion.dayIndex,
+        })
+        .eq('workout_id', createdWorkoutId)
+        .eq('user_id', user.id)
+        .select('workout_id')
+        .single();
+
+      if (planError) throw planError;
+    }
   } catch (error) {
     /*
       If workout creation fails
@@ -971,4 +994,38 @@ export async function saveWorkout(
       exerciseXp: [],
     };
   }
+}
+
+// ============================================
+// WEEKLY WORKOUT PLAN PROGRESS
+// ============================================
+
+export function getPlanWeekStart(date: Date = new Date()): string {
+  const monday = new Date(date);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  return formatLocalDate(monday);
+}
+
+export async function getPlanCompletions(
+  weekStart: string
+): Promise<PlanCompletion[]> {
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError) throw userError;
+  if (!user) return [];
+
+  const { data, error } = await supabase
+    .from('workouts')
+    .select('plan_key, plan_week, plan_day')
+    .eq('user_id', user.id)
+    .eq('plan_week', weekStart)
+    .not('plan_key', 'is', null)
+    .not('plan_day', 'is', null);
+
+  if (error) throw error;
+
+  return (data ?? []).map((row) => ({
+    planKey: row.plan_key,
+    weekStart: row.plan_week,
+    dayIndex: Number(row.plan_day),
+  }));
 }

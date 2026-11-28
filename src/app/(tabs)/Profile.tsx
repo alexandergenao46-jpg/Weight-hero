@@ -205,6 +205,21 @@ export default function ProfileScreen() {
       </Pressable>
 
       {/* ====================================
+          SETTINGS BUTTON
+          ==================================== */}
+
+      <Pressable
+        onPress={() => router.push('/settings')}
+        style={({ pressed }) => [
+          styles.settingsButton,
+          pressed && styles.settingsButtonPressed,
+        ]}
+      >
+        <Text style={styles.settingsButtonText}>SETTINGS</Text>
+      </Pressable>
+
+
+      {/* ====================================
           ERROR
           ==================================== */}
 
@@ -336,7 +351,7 @@ const styles =
 
       fontWeight: '800',
 
-      color: '#1E293B',
+      color: '#4f7911',
     },
 
     // ========================================
@@ -366,7 +381,7 @@ const styles =
     },
 
     rankButtonText: {
-      color: '#1E293B',
+      color: '#4f7911',
 
       fontSize: 16,
 
@@ -422,5 +437,41 @@ const styles =
       fontSize: 16,
 
       fontWeight: '800',
+    },
+
+// ========================================
+    // SETTINGS BUTTON
+    // ========================================
+
+    settingsButton: {
+      width: '100%',
+
+      maxWidth: 500,
+
+      backgroundColor: '#1E293B',
+
+      paddingVertical: 14,
+
+      borderRadius: 10,
+
+      alignItems: 'center',
+
+      marginBottom: 15,
+
+      borderWidth: 1,
+
+      borderColor: '#BCF16E',
+    },
+
+    settingsButtonPressed: {
+      opacity: 0.8,
+    },
+
+    settingsButtonText: {
+      color: '#FFFFFF',
+
+      fontSize: 16,
+
+      fontWeight: '900',
     },
   });

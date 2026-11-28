@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
   cardValue: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#1E293B',
+    color: '#4f7911',
   },
   inputWrapper: {
     backgroundColor: '#FFFFFF',
@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
   },
   unitButtonActive: {
     backgroundColor: '#1E293B',
-    borderColor: '#1E293B',
+    borderColor: '#4f7911',
   },
   unitText: {
     fontSize: 16,

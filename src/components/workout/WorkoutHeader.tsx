@@ -1,3 +1,4 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
 import {
   StyleSheet,
   Text,
@@ -70,6 +71,7 @@ export default function WorkoutHeader({
   onToggleTimer,
   onFinish,
 }: Props) {
+  const styles = useAppStyles(baseStyles);
   return (
     <View
       style={
@@ -151,7 +153,7 @@ export default function WorkoutHeader({
   );
 }
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     header: {
       paddingHorizontal: 18,

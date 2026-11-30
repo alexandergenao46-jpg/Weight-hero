@@ -1,3 +1,5 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
+import { usePreferences, displayWeight } from '@/contexts/PreferencesContext';
 import type {
     WorkoutHistoryItem,
 } from '@/types/workoutHistory';
@@ -29,6 +31,8 @@ export default function WorkoutHistoryCard({
   expanded,
   onToggle,
 }: Props) {
+  const styles = useAppStyles(baseStyles);
+  const { unit } = usePreferences();
   const totals =
     getWorkoutTotals(
       workout
@@ -93,8 +97,8 @@ export default function WorkoutHistoryCard({
               : 'exercises'}{' '}
             • {totals.sets}{' '}
             sets •{' '}
-            {totals.volume.toLocaleString()}{' '}
-            lb volume
+            {displayWeight(totals.volume, unit).toLocaleString()}{' '}
+            {unit} volume
           </Text>
         </View>
 
@@ -166,10 +170,8 @@ export default function WorkoutHistoryCard({
                             styles.setData
                           }
                         >
-                          {Number(
-                            set.weight
-                          )}{' '}
-                          lb ×{' '}
+                          {displayWeight(Number(set.weight), unit)}{' '}
+                          {unit} ×{' '}
                           {set.reps}
                         </Text>
                       </View>
@@ -184,7 +186,7 @@ export default function WorkoutHistoryCard({
   );
 }
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     workoutCard: {
       backgroundColor:

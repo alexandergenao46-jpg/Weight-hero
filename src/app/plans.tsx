@@ -1,3 +1,4 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
 import {
     useActiveWorkout,
     type SessionExercise,
@@ -287,6 +288,7 @@ const normalize = (s: string) =>
 // ==================================================
 
 export default function PlansScreen() {
+  const styles = useAppStyles(baseStyles);
   const { active, startWorkout } = useActiveWorkout();
 
   const [selected, setSelected] = useState<number | null>(null);
@@ -784,7 +786,7 @@ export default function PlansScreen() {
 // PAGE STYLING
 // ==================================================
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: '#111827',

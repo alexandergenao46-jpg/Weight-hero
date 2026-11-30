@@ -1,3 +1,4 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
 import ExerciseProgressCard from '@/components/stats/ExerciseProgressCard';
 
 import {
@@ -62,6 +63,7 @@ type ExerciseDisplay =
 // ============================================
 
 export default function ExerciseProgressSection() {
+  const styles = useAppStyles(baseStyles);
   const [
     exercises,
     setExercises,
@@ -766,7 +768,7 @@ export default function ExerciseProgressSection() {
 // STYLES
 // ============================================
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     section: {
       width:

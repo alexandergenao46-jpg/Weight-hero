@@ -1,3 +1,4 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
 import PlayerProgressCard from '@/components/progression/PlayerProgressCard';
 import { supabase } from '@/services/supabase';
 
@@ -18,6 +19,7 @@ import {
 } from 'react-native';
 
 export default function ProfileScreen() {
+  const styles = useAppStyles(baseStyles);
   const [
     email,
     setEmail,
@@ -274,7 +276,7 @@ export default function ProfileScreen() {
 // STYLES
 // ============================================
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     container: {
       flex: 1,

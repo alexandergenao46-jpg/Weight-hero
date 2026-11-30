@@ -1,3 +1,6 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
+import { usePreferences, type WeightUnit, type AppTheme } from '@/contexts/PreferencesContext';
+import { useActiveWorkout } from '@/contexts/ActiveWorkoutContext';
 import { supabase } from '@/services/supabase';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
@@ -11,11 +14,14 @@ import {
     View,
 } from 'react-native';
 
-type WeightUnit = 'lbs' | 'kg';
 
 export default function SettingsScreen() {
+  const styles = useAppStyles(baseStyles);
   const [email, setEmail] = useState('');
-  const [unit, setUnit] = useState<WeightUnit>('lbs');
+  const { unit, theme, savePreferences } = usePreferences();
+  const { active } = useActiveWorkout();
+  const [savingPreference, setSavingPreference] = useState(false);
+  const [preferenceError, setPreferenceError] = useState('');
 
   const [username, setUsername] = useState('');
   const [savingUsername, setSavingUsername] = useState(false);
@@ -42,26 +48,25 @@ export default function SettingsScreen() {
         setEmail(user.email);
       }
 
-      if (user?.user_metadata?.username) {
-        setUsername(user.user_metadata.username);
-      }
-
-      if (user?.user_metadata?.weight_unit === 'kg') {
-        setUnit('kg');
+      if (user) {
+        const { data, error } = await supabase.from('profiles').select('username').eq('user_id', user.id).single();
+        if (error) setUsernameError(error.message);
+        else setUsername(data.username ?? '');
       }
     };
 
     void loadUser();
   }, []);
 
-  const chooseUnit = async (next: WeightUnit) => {
-    setUnit(next);
-
-    await supabase.auth.updateUser({
-      data: { weight_unit: next },
-    });
+  const changePreference = async (changes: { weight_unit?: WeightUnit; app_theme?: AppTheme }) => {
+    if (savingPreference || (changes.weight_unit && active)) return;
+    setSavingPreference(true);
+    setPreferenceError('');
+    try { await savePreferences(changes); }
+    catch (error) { setPreferenceError(error instanceof Error ? error.message : String(error)); }
+    finally { setSavingPreference(false); }
   };
-
+  const chooseUnit = (next: WeightUnit) => changePreference({ weight_unit: next });
   const handleSaveUsername = async () => {
     setUsernameError('');
     setUsernameSuccess('');
@@ -75,16 +80,16 @@ export default function SettingsScreen() {
 
     setSavingUsername(true);
 
-    const { error } = await supabase.auth.updateUser({
-      data: { username: trimmed },
-    });
-
-    setSavingUsername(false);
-
-    if (error) {
-      setUsernameError(error.message);
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      if (!user) throw new Error('Please sign in again.');
+      const { error } = await supabase.from('profiles').update({ username: trimmed }).eq('user_id', user.id).select('user_id').single();
+      if (error) throw error;
+    } catch (error) {
+      setUsernameError(error instanceof Error ? error.message : (error as {message?: string})?.message ?? 'Could not update username.');
       return;
-    }
+    } finally { setSavingUsername(false); }
 
     setUsername(trimmed);
     setUsernameSuccess('Username updated.');
@@ -133,7 +138,7 @@ export default function SettingsScreen() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Pressable onPress={() => router.back()}>
+      <Pressable onPress={() => router.replace('/(tabs)/Profile')}>
         <Text style={styles.back}>← Back</Text>
       </Pressable>
 
@@ -257,16 +262,19 @@ export default function SettingsScreen() {
           {(['lbs', 'kg'] as WeightUnit[]).map((option) => (
             <Pressable
               key={option}
+              disabled={active || savingPreference}
               onPress={() => chooseUnit(option)}
               style={[
                 styles.unitButton,
                 unit === option && styles.unitButtonActive,
+                unit === option && theme === 'light' && { backgroundColor: '#426B0B' },
               ]}
             >
               <Text
                 style={[
                   styles.unitText,
                   unit === option && styles.unitTextActive,
+                  unit === option && theme === 'light' && { color: '#FFFFFF' },
                 ]}
               >
                 {option}
@@ -276,6 +284,19 @@ export default function SettingsScreen() {
         </View>
       </View>
 
+      {active ? <Text style={styles.sectionLabel}>Finish your active workout before changing units.</Text> : null}
+      <View style={styles.card}>
+        <Text style={styles.cardLabel}>Appearance</Text>
+        <View style={styles.unitRow}>
+          {(['light', 'dark'] as AppTheme[]).map(option => (
+            <Pressable key={option} disabled={savingPreference} onPress={() => changePreference({ app_theme: option })}
+              style={[styles.unitButton, theme === option && styles.unitButtonActive, theme === option && theme === 'light' && { backgroundColor: '#426B0B' }]}>
+              <Text style={[styles.unitText, theme === option && styles.unitTextActive, theme === option && theme === 'light' && { color: '#FFFFFF' }]}>{option === 'light' ? 'Light' : 'Dark'}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {preferenceError ? <Text style={styles.errorText}>{preferenceError}</Text> : null}
+      </View>
       <Text style={styles.sectionLabel}>ABOUT</Text>
       <View style={styles.card}>
         <Text style={styles.cardLabel}>App version</Text>
@@ -285,7 +306,7 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#282828',

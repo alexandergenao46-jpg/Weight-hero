@@ -5,6 +5,7 @@ import {
     StyleSheet,
     useWindowDimensions,
     View,
+    Platform,
 } from 'react-native';
 
 const BUBBLE_COUNT = 18;
@@ -33,19 +34,21 @@ export default function BubbleBurst({ playing, onDone }: Props) {
   useEffect(() => {
     if (!playing) return;
 
-    Animated.parallel(
+    const animation = Animated.parallel(
       bubbles.map((b) =>
         Animated.timing(b.progress, {
           toValue: 1,
           duration: b.duration,
           delay: b.delay,
           easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         })
       )
-    ).start(({ finished }) => {
+    );
+    animation.start(({ finished }) => {
       if (finished) onDone?.();
     });
+    return () => animation.stop();
   }, [playing, bubbles]);
 
   if (!playing) return null;

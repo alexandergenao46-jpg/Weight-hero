@@ -1,3 +1,4 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
 import {
     Image,
     StyleSheet,
@@ -64,6 +65,7 @@ export default function XpProgressBar({
 
   showXpText = true,
 }: Props) {
+  const styles = useAppStyles(baseStyles);
   const progress =
     getLevelProgress(
       totalXp
@@ -194,7 +196,7 @@ export default function XpProgressBar({
   );
 }
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     wrapper: {
       alignItems:

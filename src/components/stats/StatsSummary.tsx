@@ -1,3 +1,5 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
+import { usePreferences, displayWeight } from '@/contexts/PreferencesContext';
 import type {
     SummaryStats,
 } from '@/types/workoutHistory';
@@ -16,6 +18,8 @@ type Props = {
 export default function StatsSummary({
   stats,
 }: Props) {
+  const styles = useAppStyles(baseStyles);
+  const { unit } = usePreferences();
   return (
     <View
       style={
@@ -100,7 +104,7 @@ export default function StatsSummary({
             styles.statNumber
           }
         >
-          {stats.volume.toLocaleString()}
+          {displayWeight(stats.volume, unit).toLocaleString()}
         </Text>
 
         <Text
@@ -108,14 +112,14 @@ export default function StatsSummary({
             styles.statLabel
           }
         >
-          Volume (lb)
+          Volume ({unit})
         </Text>
       </View>
     </View>
   );
 }
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     statsGrid: {
       flexDirection: 'row',

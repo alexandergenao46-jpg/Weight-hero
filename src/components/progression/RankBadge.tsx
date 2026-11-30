@@ -1,3 +1,4 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
 import {
     Image,
     StyleSheet,
@@ -43,6 +44,7 @@ export default function RankBadge({
   size = 150,
   showDetails = true,
 }: Props) {
+  const styles = useAppStyles(baseStyles);
   const rank =
     getRankFromLevel(
       level
@@ -142,7 +144,7 @@ export default function RankBadge({
   );
 }
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     container: {
       alignItems:

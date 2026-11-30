@@ -1,3 +1,4 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
 import RankBadge from '@/components/progression/RankBadge';
 import XpProgressBar from '@/components/progression/XpProgressBar';
 
@@ -21,6 +22,7 @@ import {
 } from 'react-native';
 
 export default function PlayerProgressCard() {
+  const styles = useAppStyles(baseStyles);
   const [
     progress,
     setProgress,
@@ -191,7 +193,7 @@ export default function PlayerProgressCard() {
   );
 }
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     card: {
       backgroundColor:

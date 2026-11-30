@@ -1,3 +1,4 @@
+import { PreferencesProvider } from '@/contexts/PreferencesContext';
 import { useEffect, useState } from 'react';
 
 import {
@@ -169,6 +170,7 @@ export default function RootLayout() {
   }
 
   return (
+    <PreferencesProvider session={session}>
     <ActiveWorkoutProvider
       key={
         session?.user.id ??
@@ -222,6 +224,7 @@ export default function RootLayout() {
         />
       </Stack>
     </ActiveWorkoutProvider>
+    </PreferencesProvider>
   );
 }
 

@@ -1,3 +1,5 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
+import { usePreferences, displayWeight } from '@/contexts/PreferencesContext';
 import XpProgressBar from '@/components/progression/XpProgressBar';
 
 import {
@@ -109,6 +111,8 @@ const groupGifs:
 // ============================================
 
 export default function ExercisesScreen() {
+  const styles = useAppStyles(baseStyles);
+  const { unit } = usePreferences();
   const {
     active,
     startWorkout,
@@ -767,7 +771,7 @@ export default function ExercisesScreen() {
                             >
                               {weightMax >
                               0
-                                ? `${weightMax} lb`
+                                ? `${displayWeight(weightMax, unit)} ${unit}`
                                 : '--'}
                             </Text>
                           </View>
@@ -853,7 +857,7 @@ export default function ExercisesScreen() {
 // STYLES
 // ============================================
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     container: {
       flex: 1,

@@ -1,3 +1,4 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
 import type {
     StatsRange,
 } from '@/types/workoutHistory';
@@ -37,6 +38,7 @@ export default function StatsPeriodSelector({
   onPrevious,
   onNext,
 }: Props) {
+  const styles = useAppStyles(baseStyles);
   const ranges:
     StatsRange[] = [
       'day',
@@ -139,7 +141,7 @@ export default function StatsPeriodSelector({
   );
 }
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     rangeRow: {
       flexDirection: 'row',

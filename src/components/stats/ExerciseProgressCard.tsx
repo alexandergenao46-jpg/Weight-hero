@@ -1,3 +1,4 @@
+import { usePreferences, displayWeight } from '@/contexts/PreferencesContext';
 import {
   Animated,
   Image,
@@ -198,6 +199,7 @@ export default function ExerciseProgressCard({
   onViewStats,
   onAbout,
 }: Props) {
+  const { unit } = usePreferences();
   const [
     flipped,
     setFlipped,
@@ -255,7 +257,7 @@ export default function ExerciseProgressCard({
         tension: 10,
 
         useNativeDriver:
-          true,
+          false,
       }
     ).start();
 
@@ -297,6 +299,7 @@ export default function ExerciseProgressCard({
         89,
         90,
       ],
+      extrapolate: 'clamp',
 
       outputRange: [
         1,
@@ -310,6 +313,7 @@ export default function ExerciseProgressCard({
         89,
         90,
       ],
+      extrapolate: 'clamp',
 
       outputRange: [
         0,
@@ -653,7 +657,7 @@ export default function ExerciseProgressCard({
               >
                 {bestWeight >
                 0
-                  ? `${bestWeight} lb`
+                  ? `${displayWeight(bestWeight, unit)} ${unit}`
                   : '--'}
               </Text>
 
@@ -699,9 +703,7 @@ export default function ExerciseProgressCard({
                 }
               >
                 {
-                  formatNumber(
-                    maxVolume
-                  )
+                  formatNumber(displayWeight(maxVolume, unit))
                 }
               </Text>
 
@@ -715,7 +717,7 @@ export default function ExerciseProgressCard({
                   },
                 ]}
               >
-                lb
+                {unit}
               </Text>
             </View>
           </View>
@@ -868,7 +870,7 @@ export default function ExerciseProgressCard({
             >
               {estimatedOneRepMax >
               0
-                ? `${estimatedOneRepMax} lb`
+                ? `${displayWeight(estimatedOneRepMax, unit)} ${unit}`
                 : '--'}
             </Text>
 
@@ -879,7 +881,7 @@ export default function ExerciseProgressCard({
             >
               {estimatedOneRepMax >
               0
-                ? `From ${oneRepMaxWeight} lb × ${oneRepMaxReps}`
+                ? `From ${displayWeight(oneRepMaxWeight, unit)} ${unit} × ${oneRepMaxReps}`
                 : 'Requires a 1–12 rep set'}
             </Text>
           </View>
@@ -913,7 +915,7 @@ export default function ExerciseProgressCard({
               >
                 {weightPr >
                 0
-                  ? `${weightPr} lb`
+                  ? `${displayWeight(weightPr, unit)} ${unit}`
                   : '--'}
               </Text>
             </View>
@@ -1010,11 +1012,9 @@ export default function ExerciseProgressCard({
                 }
               >
                 {
-                  formatNumber(
-                    totalVolume
-                  )
+                  formatNumber(displayWeight(totalVolume, unit))
                 }{' '}
-                lb
+                {unit}
               </Text>
             </View>
           </View>

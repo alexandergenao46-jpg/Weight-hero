@@ -1,3 +1,6 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
+import { useActiveWorkout } from '@/contexts/ActiveWorkoutContext';
+import { displayWeight } from '@/contexts/PreferencesContext';
 import type {
   SessionExercise,
   WorkoutSet,
@@ -70,6 +73,8 @@ export default function ExerciseCard({
   onRemoveSet,
   onRemoveExercise,
 }: Props) {
+  const styles = useAppStyles(baseStyles);
+  const { workoutUnit } = useActiveWorkout();
   return (
     <View
       style={
@@ -169,7 +174,7 @@ export default function ExerciseCard({
             styles.colInput,
           ]}
         >
-          lbs
+          {workoutUnit}
         </Text>
 
         <Text
@@ -243,7 +248,7 @@ export default function ExerciseCard({
                   }
                 >
                   {previous
-                    ? `${previous.weight} × ${previous.reps}`
+                    ? `${displayWeight(previous.weight, workoutUnit)} × ${previous.reps}`
                     : '--'}
                 </Text>
               </View>
@@ -392,7 +397,7 @@ export default function ExerciseCard({
   );
 }
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     exerciseCard: {
       backgroundColor:

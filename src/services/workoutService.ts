@@ -76,6 +76,9 @@ export type SaveWorkoutResult = {
 
   totalXpEarned: number;
 
+  oldPlayerXp: number;
+  oldPlayerLevel: number;
+  playerLeveledUp: boolean;
   playerXp: number;
   playerLevel: number;
 
@@ -276,6 +279,11 @@ async function awardWorkoutXp(
   exercises:
     WorkoutExerciseInput[]
 ) {
+  const { data: previousProfile, error: previousProfileError } = await supabase
+    .from('profiles').select('xp,level').eq('user_id', userId).single();
+  if (previousProfileError) throw previousProfileError;
+  const oldPlayerXp = Number(previousProfile?.xp) || 0;
+  const oldPlayerLevel = Number(previousProfile?.level) || 1;
   const exerciseIds =
     exercises.map(
       (exercise) =>
@@ -598,7 +606,7 @@ async function awardWorkoutXp(
       .eq(
         'user_id',
         userId
-      );
+      ).select('user_id').single();
 
   if (
     profileError
@@ -621,6 +629,9 @@ async function awardWorkoutXp(
     awards,
 
     totalXpEarned,
+    oldPlayerXp,
+    oldPlayerLevel,
+    playerLeveledUp: playerLevel > oldPlayerLevel,
 
     playerXp,
 
@@ -947,6 +958,9 @@ export async function saveWorkout(
       totalXpEarned:
         progression.totalXpEarned,
 
+      oldPlayerXp: progression.oldPlayerXp,
+      oldPlayerLevel: progression.oldPlayerLevel,
+      playerLeveledUp: progression.playerLeveledUp,
       playerXp:
         progression.playerXp,
 
@@ -982,6 +996,9 @@ export async function saveWorkout(
       totalXpEarned:
         0,
 
+      oldPlayerXp: 0,
+      oldPlayerLevel: 1,
+      playerLeveledUp: false,
       playerXp:
         0,
 

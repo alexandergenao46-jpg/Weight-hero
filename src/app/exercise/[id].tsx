@@ -1,3 +1,5 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
+import { usePreferences, displayWeight } from '@/contexts/PreferencesContext';
 import XpProgressBar from '@/components/progression/XpProgressBar';
 
 import {
@@ -111,6 +113,7 @@ function BarChart({
   points,
   suffix = '',
 }: BarChartProps) {
+  const styles = useAppStyles(baseStyles);
   const visiblePoints =
     points.slice(-8);
 
@@ -240,6 +243,8 @@ function BarChart({
 // ============================================
 
 export default function ExerciseDetailsScreen() {
+  const styles = useAppStyles(baseStyles);
+  const { unit } = usePreferences();
   const {
     id,
     section,
@@ -811,7 +816,7 @@ export default function ExerciseDetailsScreen() {
           >
             {bestOneRepMax.value >
             0
-              ? `${bestOneRepMax.value} lb`
+              ? `${displayWeight(bestOneRepMax.value, unit)} ${unit}`
               : '--'}
           </Text>
 
@@ -822,7 +827,7 @@ export default function ExerciseDetailsScreen() {
           >
             {bestOneRepMax.value >
             0
-              ? `From ${bestOneRepMax.weight} lb × ${bestOneRepMax.reps}`
+              ? `From ${displayWeight(bestOneRepMax.weight, unit)} ${unit} × ${bestOneRepMax.reps}`
               : 'Requires a 1–12 rep set'}
           </Text>
         </View>
@@ -847,7 +852,7 @@ export default function ExerciseDetailsScreen() {
           >
             {details.weightMax >
             0
-              ? `${details.weightMax} lb`
+              ? `${displayWeight(details.weightMax, unit)} ${unit}`
               : '--'}
           </Text>
         </View>
@@ -894,11 +899,9 @@ export default function ExerciseDetailsScreen() {
             }
           >
             {
-              formatNumber(
-                maxWorkoutVolume
-              )
+              formatNumber(displayWeight(maxWorkoutVolume, unit))
             }{' '}
-            lb
+            {unit}
           </Text>
         </View>
       </View>
@@ -979,9 +982,7 @@ export default function ExerciseDetailsScreen() {
             }
           >
             {
-              formatNumber(
-                details.totalVolume
-              )
+              formatNumber(displayWeight(details.totalVolume, unit))
             }
           </Text>
 
@@ -990,7 +991,7 @@ export default function ExerciseDetailsScreen() {
               styles.smallStatLabel
             }
           >
-            Volume (lb)
+            Volume ({unit})
           </Text>
         </View>
 
@@ -1034,18 +1035,15 @@ export default function ExerciseDetailsScreen() {
       <BarChart
         title="Projected Strength"
         subtitle="Best estimated 1RM from each workout"
-        points={
-          strengthChart
-        }
-        suffix=" lb"
+        points={strengthChart.map(p => ({ ...p, value: displayWeight(p.value, unit) }))}
+        suffix={` ${unit}`}
       />
 
       <BarChart
         title="Workout Volume"
         subtitle="Total weight × reps for this exercise"
-        points={
-          volumeChart
-        }
+        points={volumeChart.map(p => ({ ...p, value: displayWeight(p.value, unit) }))}
+        suffix={` ${unit}`}
       />
 
       {/* ====================================
@@ -1166,6 +1164,8 @@ function WorkoutEntry({
   workout:
     ExerciseHistoryEntry;
 }) {
+  const styles = useAppStyles(baseStyles);
+  const { unit } = usePreferences();
   return (
     <View
       style={
@@ -1195,11 +1195,9 @@ function WorkoutEntry({
           }
         >
           {
-            formatNumber(
-              workout.volume
-            )
+            formatNumber(displayWeight(workout.volume, unit))
           }{' '}
-          lb volume
+          {unit} volume
         </Text>
       </View>
 
@@ -1214,10 +1212,8 @@ function WorkoutEntry({
           }
         >
           Best set:{' '}
-          {
-            workout.bestWeight
-          }{' '}
-          lb ×{' '}
+          {displayWeight(workout.bestWeight, unit)}{' '}
+          {unit} ×{' '}
           {
             workout.bestReps
           }
@@ -1231,7 +1227,7 @@ function WorkoutEntry({
           Projected 1RM:{' '}
           {workout.estimatedOneRepMax !==
           null
-            ? `${workout.estimatedOneRepMax} lb`
+            ? `${displayWeight(workout.estimatedOneRepMax, unit)} ${unit}`
             : '--'}
         </Text>
       </View>
@@ -1264,10 +1260,8 @@ function WorkoutEntry({
                 styles.setPerformance
               }
             >
-              {
-                set.weight
-              }{' '}
-              lb ×{' '}
+              {displayWeight(set.weight, unit)}{' '}
+              {unit} ×{' '}
               {
                 set.reps
               }
@@ -1280,7 +1274,7 @@ function WorkoutEntry({
             >
               {set.estimatedOneRepMax !==
               null
-                ? `~${set.estimatedOneRepMax} 1RM`
+                ? `~${displayWeight(set.estimatedOneRepMax, unit)} ${unit} 1RM`
                 : ''}
             </Text>
           </View>
@@ -1294,7 +1288,7 @@ function WorkoutEntry({
 // STYLES
 // ============================================
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     container: {
       flex: 1,

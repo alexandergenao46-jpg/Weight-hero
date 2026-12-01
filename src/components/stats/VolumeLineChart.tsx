@@ -1,3 +1,5 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
+import { usePreferences, displayWeight } from '@/contexts/PreferencesContext';
 import type {
     ProgressPoint,
 } from '@/types/workoutHistory';
@@ -23,6 +25,9 @@ type Props = {
 export default function VolumeLineChart({
   data,
 }: Props) {
+  const styles = useAppStyles(baseStyles);
+  const { unit } = usePreferences();
+  const formatDisplayVolume = (value: number) => formatVolume(displayWeight(value, unit));
   const {
     width:
       screenWidth,
@@ -136,7 +141,7 @@ export default function VolumeLineChart({
           styles.chartSubtitle
         }
       >
-        Total weight × reps per day
+        Total weight × reps per day ({unit})
       </Text>
 
       <View
@@ -154,7 +159,7 @@ export default function VolumeLineChart({
               styles.axisText
             }
           >
-            {formatVolume(
+            {formatDisplayVolume(
               rawMaxVolume
             )}
           </Text>
@@ -164,7 +169,7 @@ export default function VolumeLineChart({
               styles.axisText
             }
           >
-            {formatVolume(
+            {formatDisplayVolume(
               Math.round(
                 rawMaxVolume /
                   2
@@ -360,7 +365,7 @@ export default function VolumeLineChart({
                         },
                       ]}
                     >
-                      {formatVolume(
+                      {formatDisplayVolume(
                         point.volume
                       )}
                     </Text>
@@ -395,7 +400,7 @@ export default function VolumeLineChart({
   );
 }
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     chartCard: {
       backgroundColor:

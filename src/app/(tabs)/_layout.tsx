@@ -1,19 +1,22 @@
+import { usePreferences } from '@/contexts/PreferencesContext';
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 
 export default function TabLayout() {
+  const { theme } = usePreferences();
+  const light = theme === 'light';
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
 
-        tabBarActiveTintColor: '#BCF16E',
-        tabBarInactiveTintColor: '#9CA3AF',
+        tabBarActiveTintColor: light ? '#426B0B' : '#BCF16E',
+        tabBarInactiveTintColor: light ? '#475569' : '#9CA3AF',
 
         tabBarStyle: {
-          backgroundColor: '#1E293B',
-          borderTopColor: '#374151',
+          backgroundColor: light ? '#FFFFFF' : '#1E293B',
+          borderTopColor: light ? '#CBD5E1' : '#374151',
           borderTopWidth: 1,
           height: 65,
           paddingTop: 6,

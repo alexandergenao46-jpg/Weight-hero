@@ -1,3 +1,4 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
 import type {
   SessionExercise,
 } from '@/contexts/ActiveWorkoutContext';
@@ -50,6 +51,7 @@ export default function AddExerciseModal({
   onClose,
   onAddExercise,
 }: Props) {
+  const styles = useAppStyles(baseStyles);
   return (
     <Modal
       visible={visible}
@@ -185,7 +187,7 @@ export default function AddExerciseModal({
   );
 }
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     modalOverlay: {
       flex: 1,

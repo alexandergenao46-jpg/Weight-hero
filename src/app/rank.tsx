@@ -1,3 +1,4 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
 import RankBadge from '@/components/progression/RankBadge';
 
 import {
@@ -25,6 +26,7 @@ import {
 import PressableButton from '@/components/ui/PressableButton';
 
 export default function RankScreen() {
+  const styles = useAppStyles(baseStyles);
   const [
     leaderboard,
     setLeaderboard,
@@ -434,7 +436,7 @@ export default function RankScreen() {
 // STYLES
 // ============================================
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     container: {
       flex: 1,

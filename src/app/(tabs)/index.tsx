@@ -1,3 +1,5 @@
+import { usePreferences } from '@/contexts/PreferencesContext';
+import { useAppStyles } from '@/hooks/use-app-styles';
 
 
 import { Stack, router } from 'expo-router';
@@ -12,6 +14,8 @@ import { useActiveWorkout } from '../../contexts/ActiveWorkoutContext';
 
 
 export default function WorkoutScreen() {
+  const styles = useAppStyles(baseStyles);
+  const { theme } = usePreferences();
   const { startWorkout } = useActiveWorkout();
 
   return (
@@ -20,8 +24,8 @@ export default function WorkoutScreen() {
       <Stack.Screen
         options={{
           title: 'Home',
-          headerStyle: { backgroundColor: '#111827' },
-          headerTintColor: '#ffffff',
+          headerStyle: { backgroundColor: theme === 'light' ? '#FFFFFF' : '#111827' },
+          headerTintColor: theme === 'light' ? '#172033' : '#ffffff',
           headerShadowVisible: false,
         }}
       />
@@ -39,7 +43,7 @@ export default function WorkoutScreen() {
             </View>
 
             <Text style={styles.brand}>
-              WEIGHT HERO PRO+
+              WEIGHT HERO
             </Text>
           </View>
 
@@ -116,7 +120,7 @@ export default function WorkoutScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: '#111827',

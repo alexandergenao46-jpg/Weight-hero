@@ -1,3 +1,4 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
 import ExerciseProgressSection from '@/components/stats/ExerciseProgressSection';
 
 import StatsPeriodSelector from '@/components/stats/StatsPeriodSelector';
@@ -25,6 +26,7 @@ import {
 } from 'react-native';
 
 export default function HistoryScreen() {
+  const styles = useAppStyles(baseStyles);
   const history =
     useWorkoutHistory();
 
@@ -202,7 +204,7 @@ export default function HistoryScreen() {
   );
 }
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     container: {
       flex: 1,

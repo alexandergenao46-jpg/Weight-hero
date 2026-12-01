@@ -1,3 +1,4 @@
+import { usePreferences, type WeightUnit } from '@/contexts/PreferencesContext';
 import {
   getPreviousExerciseSets,
   type ExerciseLibraryItem,
@@ -36,6 +37,7 @@ export type SessionExercise = {
 
 type ActiveWorkoutContextValue = {
   active: boolean;
+  workoutUnit: WeightUnit;
   sessionExercises: SessionExercise[];
   startedAt: number | null;
   elapsedMs: number;
@@ -96,6 +98,8 @@ export function ActiveWorkoutProvider({
   children: ReactNode;
 }) {
 
+  const { unit } = usePreferences();
+  const [workoutUnit, setWorkoutUnit] = useState<WeightUnit>(unit);
   const [active, setActive] = useState(false);
 
   const [sessionExercises, setSessionExercises] =
@@ -152,6 +156,7 @@ export function ActiveWorkoutProvider({
       // Prevent an existing workout from being overwritten
       if (active) return;
 
+      setWorkoutUnit(unit);
       const start = Date.now();
 
       setStartedAt(start);
@@ -168,7 +173,7 @@ export function ActiveWorkoutProvider({
 
       setActive(true);
     },
-    [active]
+    [active, unit]
   );
 
   // ==========================================
@@ -408,6 +413,7 @@ export function ActiveWorkoutProvider({
     () => ({
 
       active,
+      workoutUnit,
       sessionExercises,
       startedAt,
       elapsedMs,
@@ -428,6 +434,7 @@ export function ActiveWorkoutProvider({
     }),
     [
       active,
+      workoutUnit,
       sessionExercises,
       startedAt,
       elapsedMs,

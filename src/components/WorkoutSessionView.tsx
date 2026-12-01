@@ -1,4 +1,7 @@
-import BubbleBurst from '@/components/effects/BubbleBurst';
+import { useAppStyles } from '@/hooks/use-app-styles';
+import WorkoutCompleteModal from '@/components/progression/WorkoutCompleteModal';
+import { toPounds } from '@/contexts/PreferencesContext';
+import type { SaveWorkoutResult } from '@/services/workoutService';
 
 import AddExerciseModal from '@/components/workout/AddExerciseModal';
 
@@ -23,6 +26,7 @@ import {
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 
@@ -35,8 +39,10 @@ import {
 import PressableButton from '@/components/ui/PressableButton';
 
 export default function WorkoutSessionView() {
+  const styles = useAppStyles(baseStyles);
   const {
     sessionExercises,
+    workoutUnit,
 
     planCompletion,
 
@@ -89,10 +95,8 @@ export default function WorkoutSessionView() {
     setFinishError,
   ] = useState('');
 
-    const [
-    showBubbles,
-    setShowBubbles,
-  ] = useState(false);
+  const [result, setResult] = useState<SaveWorkoutResult | null>(null);
+  const savingRef = useRef(false);
 
   /*
     Load the exercise library
@@ -196,6 +200,7 @@ export default function WorkoutSessionView() {
   */
   const handleFinishWorkout =
     async () => {
+      if (savingRef.current || result) return;
       setFinishError('');
 
       /*
@@ -243,9 +248,7 @@ export default function WorkoutSessionView() {
                         1,
 
                       weight:
-                        Number(
-                          set.weight
-                        ),
+                        toPounds(Number(set.weight), workoutUnit),
 
                       reps:
                         Number(
@@ -349,6 +352,7 @@ export default function WorkoutSessionView() {
         return;
       }
 
+      savingRef.current = true;
       try {
         setFinishingWorkout(
           true
@@ -383,15 +387,7 @@ export default function WorkoutSessionView() {
           successful save.
         */
 
-                  setShowBubbles(true);
-
-        await new Promise((resolve) =>
-          setTimeout(resolve, 2500)
-        );
-
-        setShowBubbles(false);
-
-        endWorkout();
+        setResult(result);
       } catch (error) {
         console.error(
           'Finish workout error:',
@@ -402,6 +398,7 @@ export default function WorkoutSessionView() {
           'Could not save the workout. Check the console for the error.'
         );
       } finally {
+        savingRef.current = false;
         setFinishingWorkout(
           false
         );
@@ -566,12 +563,12 @@ export default function WorkoutSessionView() {
         }
       />
       
-      <BubbleBurst playing={showBubbles} />
+      <>{result && <WorkoutCompleteModal result={result} onContinue={() => { setResult(null); endWorkout(); }} />}</>
     </View>
   );
 }
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     container: {
       flex: 1,

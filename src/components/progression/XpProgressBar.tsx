@@ -1,3 +1,4 @@
+import { useAppStyles } from '@/hooks/use-app-styles';
 import {
     Image,
     StyleSheet,
@@ -31,7 +32,7 @@ type Props = {
   512 × 512
 
   The actual EXP bar inside each
-  cell occupies:
+  cell occupies roughly:
 
   360 × 40
 
@@ -65,6 +66,7 @@ export default function XpProgressBar({
 
   showXpText = true,
 }: Props) {
+  const styles = useAppStyles(baseStyles);
   const progress =
     getLevelProgress(
       totalXp
@@ -198,7 +200,7 @@ export default function XpProgressBar({
   );
 }
 
-const styles =
+const baseStyles =
   StyleSheet.create({
     wrapper: {
       alignItems:

@@ -43,7 +43,7 @@ export default function WorkoutScreen() {
             </View>
 
             <Text style={styles.brand}>
-              WEIGHT HERO PRO+
+              WEIGHT HERO
             </Text>
           </View>
 

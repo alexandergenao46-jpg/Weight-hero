@@ -1,11 +1,11 @@
 import {
   Animated,
   Image,
-  Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
 import {
   useRef,
@@ -360,7 +360,7 @@ export default function ExerciseProgressCard({
           },
         ]}
       >
-        <Pressable
+        <PressableButton
           style={
             styles.cardPressArea
           }
@@ -727,7 +727,7 @@ export default function ExerciseProgressCard({
           >
             TAP TO FLIP
           </Text>
-        </Pressable>
+        </PressableButton>
       </Animated.View>
 
       {/* ====================================
@@ -767,7 +767,7 @@ export default function ExerciseProgressCard({
           },
         ]}
       >
-        <Pressable
+        <PressableButton
           style={
             styles.cardPressArea
           }
@@ -1070,7 +1070,7 @@ export default function ExerciseProgressCard({
               styles.buttonRow
             }
           >
-            <Pressable
+            <PressableButton
               style={[
                 styles.secondaryButton,
 
@@ -1101,9 +1101,9 @@ export default function ExerciseProgressCard({
               >
                 ABOUT
               </Text>
-            </Pressable>
+            </PressableButton>
 
-            <Pressable
+            <PressableButton
               style={[
                 styles.primaryButton,
 
@@ -1129,7 +1129,7 @@ export default function ExerciseProgressCard({
               >
                 VIEW STATS
               </Text>
-            </Pressable>
+            </PressableButton>
           </View>
 
           <Text
@@ -1139,7 +1139,7 @@ export default function ExerciseProgressCard({
           >
             TAP TO FLIP BACK
           </Text>
-        </Pressable>
+        </PressableButton>
       </Animated.View>
     </View>
   );

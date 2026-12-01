@@ -2,12 +2,12 @@
 
 import { Stack, router } from 'expo-router';
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 import { useActiveWorkout } from '../../contexts/ActiveWorkoutContext';
 
 
@@ -56,7 +56,7 @@ export default function WorkoutScreen() {
           </Text>
 
           {/* Start Workout */}
-          <Pressable
+          <PressableButton
             style={styles.goButton}
             onPress={() => {
               startWorkout();
@@ -77,10 +77,10 @@ export default function WorkoutScreen() {
             <Text style={styles.goDescription}>
               Start your workout and add exercises as you go
             </Text>
-          </Pressable>
+          </PressableButton>
 
           {/* Workout Plans */}
-          <Pressable
+          <PressableButton
             style={styles.plansButton}
             onPress={() => router.push('/plans')}
           >
@@ -97,7 +97,7 @@ export default function WorkoutScreen() {
             <Text style={styles.plansDescription}>
               Choose a pre-made workout routine
             </Text>
-          </Pressable>
+          </PressableButton>
 
           {/* Exercise Library Status */}
           <View style={styles.infoCard}>

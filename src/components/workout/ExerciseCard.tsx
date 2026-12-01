@@ -8,9 +8,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
 const groupGifs: Record<
   string,
@@ -120,7 +120,7 @@ export default function ExerciseCard({
           </Text>
         </View>
 
-        <TouchableOpacity
+        <PressableButton
           style={
             styles.removeExerciseButton
           }
@@ -137,7 +137,7 @@ export default function ExerciseCard({
           >
             Remove
           </Text>
-        </TouchableOpacity>
+        </PressableButton>
       </View>
 
       <View
@@ -313,7 +313,7 @@ export default function ExerciseCard({
                   styles.colCheck
                 }
               >
-                <TouchableOpacity
+                <PressableButton
                   style={[
                     styles.checkBox,
 
@@ -340,7 +340,7 @@ export default function ExerciseCard({
                       ? '✓'
                       : ''}
                   </Text>
-                </TouchableOpacity>
+                </PressableButton>
               </View>
 
               <View
@@ -348,7 +348,7 @@ export default function ExerciseCard({
                   styles.colDelete
                 }
               >
-                <TouchableOpacity
+                <PressableButton
                   onPress={() =>
                     onRemoveSet(
                       exercise.exerciseId,
@@ -363,14 +363,14 @@ export default function ExerciseCard({
                   >
                     ×
                   </Text>
-                </TouchableOpacity>
+                </PressableButton>
               </View>
             </View>
           );
         }
       )}
 
-      <TouchableOpacity
+      <PressableButton
         style={
           styles.addSetButton
         }
@@ -387,7 +387,7 @@ export default function ExerciseCard({
         >
           + Add Set
         </Text>
-      </TouchableOpacity>
+      </PressableButton>
     </View>
   );
 }

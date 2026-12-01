@@ -12,9 +12,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
 type Props = {
   visible: boolean;
@@ -82,7 +82,7 @@ export default function AddExerciseModal({
               Add Exercise
             </Text>
 
-            <TouchableOpacity
+            <PressableButton
               onPress={
                 onClose
               }
@@ -94,7 +94,7 @@ export default function AddExerciseModal({
               >
                 ×
               </Text>
-            </TouchableOpacity>
+            </PressableButton>
           </View>
 
           <TextInput
@@ -124,7 +124,7 @@ export default function AddExerciseModal({
                   );
 
                 return (
-                  <TouchableOpacity
+                  <PressableButton
                     key={
                       item.exercise_id
                     }
@@ -174,7 +174,7 @@ export default function AddExerciseModal({
                         ? 'Added'
                         : '+'}
                     </Text>
-                  </TouchableOpacity>
+                  </PressableButton>
                 );
               }
             )}

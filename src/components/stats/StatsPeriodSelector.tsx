@@ -3,11 +3,11 @@ import type {
 } from '@/types/workoutHistory';
 
 import {
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
 type Props = {
   range: StatsRange;
@@ -53,7 +53,7 @@ export default function StatsPeriodSelector({
       >
         {ranges.map(
           (value) => (
-            <TouchableOpacity
+            <PressableButton
               key={
                 value
               }
@@ -77,7 +77,7 @@ export default function StatsPeriodSelector({
               >
                 {value.toUpperCase()}
               </Text>
-            </TouchableOpacity>
+            </PressableButton>
           )
         )}
       </View>
@@ -87,7 +87,7 @@ export default function StatsPeriodSelector({
           styles.periodNavigation
         }
       >
-        <TouchableOpacity
+        <PressableButton
           style={
             styles.periodArrow
           }
@@ -102,7 +102,7 @@ export default function StatsPeriodSelector({
           >
             ←
           </Text>
-        </TouchableOpacity>
+        </PressableButton>
 
         <Text
           style={
@@ -112,7 +112,7 @@ export default function StatsPeriodSelector({
           {periodLabel}
         </Text>
 
-        <TouchableOpacity
+        <PressableButton
           disabled={
             !canGoNext
           }
@@ -133,7 +133,7 @@ export default function StatsPeriodSelector({
           >
             →
           </Text>
-        </TouchableOpacity>
+        </PressableButton>
       </View>
     </>
   );

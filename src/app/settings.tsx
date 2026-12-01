@@ -3,13 +3,13 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
 type WeightUnit = 'lbs' | 'kg';
 
@@ -133,9 +133,9 @@ export default function SettingsScreen() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Pressable onPress={() => router.back()}>
+      <PressableButton onPress={() => router.back()}>
         <Text style={styles.back}>← Back</Text>
-      </Pressable>
+      </PressableButton>
 
       <Text style={styles.title}>Settings</Text>
 
@@ -169,7 +169,7 @@ export default function SettingsScreen() {
           <Text style={styles.successText}>{usernameSuccess}</Text>
         ) : null}
 
-        <Pressable
+        <PressableButton
           onPress={handleSaveUsername}
           disabled={savingUsername}
           style={[
@@ -180,7 +180,7 @@ export default function SettingsScreen() {
           <Text style={styles.saveButtonText}>
             {savingUsername ? 'SAVING...' : 'SAVE USERNAME'}
           </Text>
-        </Pressable>
+        </PressableButton>
       </View>
 
       <Text style={styles.sectionLabel}>CHANGE PASSWORD</Text>
@@ -197,12 +197,12 @@ export default function SettingsScreen() {
             autoCorrect={false}
             autoComplete="new-password"
           />
-          <Pressable
+          <PressableButton
             onPress={() => setShowNew((prev) => !prev)}
             style={styles.showButton}
           >
             <Text style={styles.showText}>{showNew ? 'Hide' : 'Show'}</Text>
-          </Pressable>
+          </PressableButton>
         </View>
 
         <View style={styles.inputWrapper}>
@@ -218,14 +218,14 @@ export default function SettingsScreen() {
             onSubmitEditing={handleChangePassword}
             returnKeyType="go"
           />
-          <Pressable
+          <PressableButton
             onPress={() => setShowConfirm((prev) => !prev)}
             style={styles.showButton}
           >
             <Text style={styles.showText}>
               {showConfirm ? 'Hide' : 'Show'}
             </Text>
-          </Pressable>
+          </PressableButton>
         </View>
 
         {passwordError ? (
@@ -236,7 +236,7 @@ export default function SettingsScreen() {
           <Text style={styles.successText}>{passwordSuccess}</Text>
         ) : null}
 
-        <Pressable
+        <PressableButton
           onPress={handleChangePassword}
           disabled={savingPassword}
           style={[
@@ -247,7 +247,7 @@ export default function SettingsScreen() {
           <Text style={styles.saveButtonText}>
             {savingPassword ? 'SAVING...' : 'UPDATE PASSWORD'}
           </Text>
-        </Pressable>
+        </PressableButton>
       </View>
 
       <Text style={styles.sectionLabel}>PREFERENCES</Text>
@@ -255,7 +255,7 @@ export default function SettingsScreen() {
         <Text style={styles.cardLabel}>Weight units</Text>
         <View style={styles.unitRow}>
           {(['lbs', 'kg'] as WeightUnit[]).map((option) => (
-            <Pressable
+            <PressableButton
               key={option}
               onPress={() => chooseUnit(option)}
               style={[
@@ -271,7 +271,7 @@ export default function SettingsScreen() {
               >
                 {option}
               </Text>
-            </Pressable>
+            </PressableButton>
           ))}
         </View>
       </View>

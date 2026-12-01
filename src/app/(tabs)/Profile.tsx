@@ -10,12 +10,12 @@ import {
 
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
 export default function ProfileScreen() {
   const [
@@ -182,17 +182,12 @@ export default function ProfileScreen() {
           VIEW RANK BUTTON
           ==================================== */}
 
-      <Pressable
+      <PressableButton
         onPress={() =>
           router.push('/rank')
         }
-        style={({
-          pressed,
-        }) => [
+        style={[
           styles.rankButton,
-
-          pressed &&
-            styles.rankButtonPressed,
         ]}
       >
         <Text
@@ -202,21 +197,20 @@ export default function ProfileScreen() {
         >
           VIEW RANK
         </Text>
-      </Pressable>
+      </PressableButton>
 
       {/* ====================================
           SETTINGS BUTTON
           ==================================== */}
 
-      <Pressable
+      <PressableButton
         onPress={() => router.push('/settings')}
-        style={({ pressed }) => [
+        style={[
           styles.settingsButton,
-          pressed && styles.settingsButtonPressed,
         ]}
       >
         <Text style={styles.settingsButtonText}>SETTINGS</Text>
-      </Pressable>
+      </PressableButton>
 
 
       {/* ====================================
@@ -237,20 +231,15 @@ export default function ProfileScreen() {
           LOGOUT
           ==================================== */}
 
-      <Pressable
+      <PressableButton
         onPress={
           handleLogout
         }
         disabled={
           loggingOut
         }
-        style={({
-          pressed,
-        }) => [
+        style={[
           styles.logoutButton,
-
-          pressed &&
-            styles.logoutButtonPressed,
 
           loggingOut &&
             styles.logoutButtonDisabled,
@@ -265,7 +254,7 @@ export default function ProfileScreen() {
             ? 'LOGGING OUT...'
             : 'LOG OUT'}
         </Text>
-      </Pressable>
+      </PressableButton>
     </ScrollView>
   );
 }

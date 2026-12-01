@@ -30,9 +30,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
 export default function WorkoutSessionView() {
   const {
@@ -512,7 +512,7 @@ export default function WorkoutSessionView() {
           )
         )}
 
-        <TouchableOpacity
+        <PressableButton
           style={
             styles.addExerciseButton
           }
@@ -529,7 +529,7 @@ export default function WorkoutSessionView() {
           >
             + Add Exercise
           </Text>
-        </TouchableOpacity>
+        </PressableButton>
 
         {finishError ? (
           <Text

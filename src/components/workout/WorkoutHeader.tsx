@@ -1,9 +1,9 @@
 import {
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
 type Props = {
   elapsedMs: number;
@@ -76,7 +76,7 @@ export default function WorkoutHeader({
         styles.header
       }
     >
-      <TouchableOpacity
+      <PressableButton
         onPress={onHome}
       >
         <Text
@@ -86,7 +86,7 @@ export default function WorkoutHeader({
         >
           ← Home
         </Text>
-      </TouchableOpacity>
+      </PressableButton>
 
       <View
         style={
@@ -103,7 +103,7 @@ export default function WorkoutHeader({
           )}
         </Text>
 
-        <TouchableOpacity
+        <PressableButton
           style={
             styles.pauseButton
           }
@@ -123,9 +123,9 @@ export default function WorkoutHeader({
               ? 'Pause'
               : 'Resume'}
           </Text>
-        </TouchableOpacity>
+        </PressableButton>
 
-        <TouchableOpacity
+        <PressableButton
           style={
             styles.finishButton
           }
@@ -145,7 +145,7 @@ export default function WorkoutHeader({
               ? 'Saving...'
               : 'Finish Workout'}
           </Text>
-        </TouchableOpacity>
+        </PressableButton>
       </View>
     </View>
   );

@@ -10,9 +10,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
 export default function ResetPasswordScreen() {
   const [newPassword, setNewPassword] = useState('');
@@ -161,7 +161,7 @@ export default function ResetPasswordScreen() {
                   </Text>
                 ) : null}
 
-                <TouchableOpacity
+                <PressableButton
                   style={[
                     styles.actionButton,
                     loading && styles.buttonDisabled,
@@ -174,7 +174,7 @@ export default function ResetPasswordScreen() {
                       ? 'SAVING...'
                       : 'UPDATE PASSWORD'}
                   </Text>
-                </TouchableOpacity>
+                </PressableButton>
               </>
             ) : (
               <>
@@ -182,14 +182,14 @@ export default function ResetPasswordScreen() {
                   This reset link is invalid or has expired.
                 </Text>
 
-                <TouchableOpacity
+                <PressableButton
                   style={styles.actionButton}
                   onPress={() => router.replace('/login')}
                 >
                   <Text style={styles.buttonText}>
                     BACK TO LOGIN
                   </Text>
-                </TouchableOpacity>
+                </PressableButton>
               </>
             )}
           </View>

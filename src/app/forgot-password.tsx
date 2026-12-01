@@ -9,9 +9,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
 export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState('');
@@ -95,7 +95,7 @@ export default function ForgotPasswordScreen() {
               </Text>
             ) : null}
 
-            <TouchableOpacity
+            <PressableButton
               style={[
                 styles.actionButton,
                 loading && styles.buttonDisabled,
@@ -106,16 +106,16 @@ export default function ForgotPasswordScreen() {
               <Text style={styles.buttonText}>
                 {loading ? 'SENDING...' : 'SEND RESET LINK'}
               </Text>
-            </TouchableOpacity>
+            </PressableButton>
 
             <View style={styles.footerLinksContainer}>
-              <TouchableOpacity
+              <PressableButton
                 onPress={() => router.replace('/login')}
               >
                 <Text style={styles.footerLinkText}>
                   Back to Login
                 </Text>
-              </TouchableOpacity>
+              </PressableButton>
             </View>
           </View>
         </View>

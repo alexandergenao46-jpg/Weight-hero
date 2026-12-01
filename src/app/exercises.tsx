@@ -31,9 +31,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
 // ============================================
 // TYPES
@@ -465,7 +465,7 @@ export default function ExercisesScreen() {
           styles.header
         }
       >
-        <TouchableOpacity
+        <PressableButton
           onPress={() =>
             router.back()
           }
@@ -477,7 +477,7 @@ export default function ExercisesScreen() {
           >
             ← Back
           </Text>
-        </TouchableOpacity>
+        </PressableButton>
 
         <Text
           style={
@@ -554,12 +554,9 @@ export default function ExercisesScreen() {
             >
               {/* Muscle Header */}
 
-              <TouchableOpacity
+              <PressableButton
                 style={
                   styles.groupHeader
-                }
-                activeOpacity={
-                  0.8
                 }
                 onPress={() =>
                   toggleGroup(
@@ -631,7 +628,7 @@ export default function ExercisesScreen() {
                     />
                   ) : null}
                 </View>
-              </TouchableOpacity>
+              </PressableButton>
 
               {/* Exercises */}
 
@@ -666,15 +663,12 @@ export default function ExercisesScreen() {
                       0;
 
                     return (
-                      <TouchableOpacity
+                      <PressableButton
                         key={
                           exercise.exercise_id
                         }
                         style={
                           styles.card
-                        }
-                        activeOpacity={
-                          0.7
                         }
                         onPress={() =>
                           void handleExercisePress(
@@ -837,7 +831,7 @@ export default function ExercisesScreen() {
                             }
                           </Text>
                         ) : null}
-                      </TouchableOpacity>
+                      </PressableButton>
                     );
                   }
                 )}

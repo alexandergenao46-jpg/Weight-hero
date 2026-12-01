@@ -8,9 +8,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -92,14 +92,14 @@ export default function LoginScreen() {
                 onSubmitEditing={handleLogin}
                 returnKeyType="go"
               />
-              <TouchableOpacity
+              <PressableButton
                 onPress={() => setShowPassword((prev) => !prev)}
                 style={{ position: 'absolute', right: 12, top: 0, bottom: 0, justifyContent: 'center' }}
               >
                 <Text style={{ color: '#34A853', fontWeight: '600' }}>
                   {showPassword ? 'Hide' : 'Show'}
                 </Text>
-              </TouchableOpacity>
+              </PressableButton>
             </View>
 
             {errorMessage ? (
@@ -107,7 +107,7 @@ export default function LoginScreen() {
             ) : null}
 
             {/* Action Button */}
-            <TouchableOpacity 
+            <PressableButton 
               style={[styles.loginButton, loading && styles.buttonDisabled]} 
               onPress={handleLogin}
               disabled={loading}
@@ -115,20 +115,20 @@ export default function LoginScreen() {
               <Text style={styles.loginButtonText}>
                 {loading ? 'LOGGING IN...' : 'LOG IN'}
               </Text>
-            </TouchableOpacity>
+            </PressableButton>
 
             {/* Bottom links: Register & Forgot Password */}
             <View style={styles.footerLinksContainer}>
-              <TouchableOpacity onPress={() => router.push('/signup')}>
+              <PressableButton onPress={() => router.push('/signup')}>
                 <Text style={styles.footerLinkText}>Register</Text>
-              </TouchableOpacity>
+              </PressableButton>
 
-             <TouchableOpacity onPress={() => {
+             <PressableButton onPress={() => {
   console.log('Forgot password clicked!');
   router.push('/forgot-password');
 }}>
   <Text style={styles.footerLinkText}>forgot password</Text>
-</TouchableOpacity>
+</PressableButton>
             </View>
           </View>
         </View>

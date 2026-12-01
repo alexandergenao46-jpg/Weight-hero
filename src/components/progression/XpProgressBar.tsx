@@ -31,12 +31,12 @@ type Props = {
   512 × 512
 
   The actual EXP bar inside each
-  cell occupies roughly:
+  cell occupies:
 
-  504 × 88
+  360 × 40
 
-  starting 208px down inside
-  each 512px cell.
+  starting 72px in and 232px down
+  inside each 512px cell.
 
   There are 11 usable states:
 
@@ -52,10 +52,11 @@ const SPRITE_HEIGHT = 2048;
 const CELL_WIDTH = 512;
 const CELL_HEIGHT = 512;
 
-const BAR_SOURCE_WIDTH = 504;
-const BAR_SOURCE_HEIGHT = 88;
+const BAR_SOURCE_WIDTH = 360;
+const BAR_SOURCE_HEIGHT = 40;
 
-const BAR_Y_OFFSET = 208;
+const BAR_X_OFFSET = 72;
+const BAR_Y_OFFSET = 232;
 
 export default function XpProgressBar({
   totalXp,
@@ -108,8 +109,11 @@ export default function XpProgressBar({
     scale;
 
   const left =
-    -column *
-    CELL_WIDTH *
+    -(
+      column *
+        CELL_WIDTH +
+      BAR_X_OFFSET
+    ) *
     scale;
 
   const top =
@@ -139,7 +143,7 @@ export default function XpProgressBar({
       >
         <Image
           source={require(
-                '../../../assets/progression/xp/Trial_EXP.png'
+                '../../../assets/progression/xp/EXP_FINAL.png'
         )}
           resizeMode="stretch"
           style={{

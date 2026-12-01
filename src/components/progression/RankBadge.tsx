@@ -22,19 +22,19 @@ const rankGifs: Record<
   any
 > = {
   Bronze: require(
-    '../../../assets/progression/xp/Trial Logo Bronze.gif'
+    '../../../assets/progression/rank/Rank Bronze.gif'
   ),
 
   Silver: require(
-    '../../../assets/progression/xp/Trial Logo Silver.gif'
+    '../../../assets/progression/rank/Rank Silver.gif'
   ),
 
   Gold: require(
-    '../../../assets/progression/xp/Trial Logo Gold.gif'
+    '../../../assets/progression/rank/Rank Gold.gif'
   ),
 
   Diamond: require(
-    '../../../assets/progression/xp/Trial Logo Diamond.gif'
+    '../../../assets/progression/rank/Rank Diamond.gif'
   ),
 };
 

@@ -35,6 +35,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { getMuscleGroupGif } from '@/constants/muscleGroupGifs';
 import PressableButton from '@/components/ui/PressableButton';
 
 // ============================================
@@ -78,33 +79,6 @@ const muscleOrder = [
 // MUSCLE GIFS
 // ============================================
 
-const groupGifs:
-  Record<
-    string,
-    any
-  > = {
-    'Upper Chest': require('../../assets/gifs/upperchest.gif'),
-
-    'Lower Chest': require('../../assets/gifs/lowerchest.gif'),
-
-    'Front Delts': require('../../assets/gifs/frontdelts.gif'),
-
-    'Middle Delt': require('../../assets/gifs/middledelt.gif'),
-
-    'Rear Delt': require('../../assets/gifs/reardelt.gif'),
-
-    Biceps: require('../../assets/gifs/biceps.gif'),
-
-    Forearms: require('../../assets/gifs/forearms.gif'),
-
-    Abs: require('../../assets/gifs/abs.gif'),
-
-    Obliques: require('../../assets/gifs/obliques.gif'),
-
-    Traps: require('../../assets/gifs/traps.gif'),
-
-    'Upper Back': require('../../assets/gifs/upperback.gif'),
-  };
 
 // ============================================
 // SCREEN
@@ -615,15 +589,10 @@ export default function ExercisesScreen() {
                       : '▼'}
                   </Text>
 
-                  {groupGifs[
-                    group.muscle
-                  ] ? (
+                  {getMuscleGroupGif(group.muscle) ? (
                     <Image
                       source={
-                        groupGifs[
-                          group
-                            .muscle
-                        ]
+                        getMuscleGroupGif(group.muscle)
                       }
                       style={
                         styles.groupGif

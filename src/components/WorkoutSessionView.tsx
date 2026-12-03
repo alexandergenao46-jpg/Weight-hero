@@ -36,6 +36,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { handleWorkoutSavedNotifications } from '@/services/notificationService';
 import PressableButton from '@/components/ui/PressableButton';
 
 export default function WorkoutSessionView() {
@@ -388,6 +389,8 @@ export default function WorkoutSessionView() {
         */
 
         setResult(result);
+
+        void handleWorkoutSavedNotifications(result);
       } catch (error) {
         console.error(
           'Finish workout error:',

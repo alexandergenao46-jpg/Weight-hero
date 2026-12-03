@@ -34,6 +34,10 @@ const rankGifs: Record<
     '../../../assets/progression/rank/Rank Gold.gif'
   ),
 
+  Platinum: require(
+    '../../../assets/progression/rank/Rank Platinum.gif'
+  ),
+
   Diamond: require(
     '../../../assets/progression/rank/Rank Diamond.gif'
   ),

@@ -274,7 +274,103 @@ export async function getPreviousExerciseSets(
 // PROGRESSION / XP
 // ============================================
 
+/*
+  Server-side XP (anti-cheat).
+
+  Supabase calculates XP from the workout that was
+  just saved (see supabase/anti_cheat.sql), so the
+  app can't send made-up XP numbers.
+
+  Until that SQL has been run, the database won't
+  have award_workout_xp yet, so we fall back to the
+  old in-app calculation below.
+*/
+type WorkoutXpProgression = {
+  awards: ExerciseXpAward[];
+  totalXpEarned: number;
+  oldPlayerXp: number;
+  oldPlayerLevel: number;
+  playerLeveledUp: boolean;
+  playerXp: number;
+  playerLevel: number;
+};
+
+function isMissingServerXpFunction(error: any) {
+  const code = String(error?.code ?? '');
+  const message = String(error?.message ?? '');
+
+  return (
+    code === 'PGRST202' ||
+    code === '42883' ||
+    (message.includes('award_workout_xp') &&
+      message.toLowerCase().includes('could not find'))
+  );
+}
+
 async function awardWorkoutXp(
+  userId: string,
+  workoutId: number,
+  exercises: WorkoutExerciseInput[]
+): Promise<WorkoutXpProgression> {
+  const { data, error } = await supabase.rpc('award_workout_xp', {
+    p_workout_id: workoutId,
+  });
+
+  if (error) {
+    if (isMissingServerXpFunction(error)) {
+      console.warn(
+        'award_workout_xp not found in Supabase yet. Using in-app XP. Run supabase/anti_cheat.sql to turn on server-side XP.'
+      );
+
+      return awardWorkoutXpLegacy(userId, exercises);
+    }
+
+    throw error;
+  }
+
+  const names = new Map(
+    exercises.map((exercise) => [
+      Number(exercise.exerciseId),
+      exercise.exerciseName,
+    ])
+  );
+
+  const result = (data ?? {}) as any;
+
+  const awards: ExerciseXpAward[] = (result.awards ?? []).map(
+    (award: any) => ({
+      exerciseId: Number(award.exerciseId),
+      exerciseName: names.get(Number(award.exerciseId)) ?? 'Exercise',
+      xpEarned: Number(award.xpEarned) || 0,
+      oldXp: Number(award.oldXp) || 0,
+      newXp: Number(award.newXp) || 0,
+      oldLevel: Number(award.oldLevel) || 1,
+      newLevel: Number(award.newLevel) || 1,
+      leveledUp: Boolean(award.leveledUp),
+      weightPrBroken: Boolean(award.weightPrBroken),
+      repPrBroken: Boolean(award.repPrBroken),
+      newWeightMax: Number(award.newWeightMax) || 0,
+      newRepMax: Number(award.newRepMax) || 0,
+    })
+  );
+
+  return {
+    awards,
+    totalXpEarned: Number(result.totalXpEarned) || 0,
+    oldPlayerXp: Number(result.oldPlayerXp) || 0,
+    oldPlayerLevel: Number(result.oldPlayerLevel) || 1,
+    playerLeveledUp: Boolean(result.playerLeveledUp),
+    playerXp: Number(result.playerXp) || 0,
+    playerLevel: Number(result.playerLevel) || 1,
+  };
+}
+
+/*
+  Old in-app XP calculation. Only used until
+  supabase/anti_cheat.sql has been run; after that
+  Supabase blocks these writes.
+*/
+async function awardWorkoutXpLegacy(
   userId: string,
   exercises:
     WorkoutExerciseInput[]
@@ -943,6 +1039,7 @@ export async function saveWorkout(
     const progression =
       await awardWorkoutXp(
         user.id,
+        createdWorkoutId!,
         exercises
       );
 

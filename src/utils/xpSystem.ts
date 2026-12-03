@@ -48,6 +48,43 @@ export const WEIGHT_PR_BONUS = 25;
 export const REP_PR_BONUS = 15;
 
 // --------------------------------------------
+// FAIR-PLAY LIMITS
+// --------------------------------------------
+//
+// These must match the award_workout_xp
+// function in supabase/anti_cheat.sql, which is
+// what actually awards XP once that SQL is run.
+
+// A set only counts if it has 1-100 reps...
+export const MIN_REPS_PER_SET = 1;
+export const MAX_REPS_PER_SET = 100;
+
+// ...and a weight between 0 (bodyweight) and 1,500 lb.
+export const MAX_WEIGHT_PER_SET = 1500;
+
+// Only the first 10 valid sets of an exercise
+// in one workout earn XP. Stops "add 50 empty
+// sets" farming.
+export const MAX_XP_SETS_PER_EXERCISE = 10;
+
+export function isValidXpSet(
+  weight: number,
+  reps: number
+) {
+  const w = Number(weight);
+  const r = Number(reps);
+
+  return (
+    Number.isFinite(w) &&
+    Number.isFinite(r) &&
+    w >= 0 &&
+    w <= MAX_WEIGHT_PER_SET &&
+    r >= MIN_REPS_PER_SET &&
+    r <= MAX_REPS_PER_SET
+  );
+}
+
+// --------------------------------------------
 // SET XP
 // --------------------------------------------
 
@@ -96,11 +133,20 @@ export function calculateExerciseWorkoutXp(
   previousRepMax = 0
 ): ExerciseXpResult {
   const completedSets =
-    sets.filter(
-      (set) =>
-        set.completed !==
-        false
-    );
+    sets
+      .filter(
+        (set) =>
+          set.completed !==
+            false &&
+          isValidXpSet(
+            set.weight,
+            set.reps
+          )
+      )
+      .slice(
+        0,
+        MAX_XP_SETS_PER_EXERCISE
+      );
 
   let xpEarned = 0;
 

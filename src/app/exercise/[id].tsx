@@ -13,7 +13,7 @@ import {
 } from '@/utils/xpSystem';
 
 import {
-  getRankFromLevel,
+  getExerciseRankFromLevel,
 } from '@/utils/rankSystem';
 
 import {
@@ -617,7 +617,7 @@ export default function ExerciseDetailsScreen() {
   // ==========================================
 
   const rank =
-    getRankFromLevel(
+    getExerciseRankFromLevel(
       details.level
     );
 

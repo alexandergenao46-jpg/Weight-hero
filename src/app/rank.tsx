@@ -141,7 +141,7 @@ export default function RankScreen() {
           }
           onPress={() =>
             router.replace(
-              '/(tabs)/Profile'
+              '/(tabs)/HistoryScreen'
             )
           }
         >
@@ -150,7 +150,7 @@ export default function RankScreen() {
               styles.backButtonText
             }
           >
-            Back to Profile
+            Back to Ranks
           </Text>
         </PressableButton>
       </View>
@@ -183,7 +183,7 @@ export default function RankScreen() {
         }
         onPress={() =>
           router.replace(
-            '/(tabs)/Profile'
+            '/(tabs)/HistoryScreen'
           )
         }
       >
@@ -192,7 +192,7 @@ export default function RankScreen() {
             styles.topBackText
           }
         >
-          ← Profile
+          ← Ranks
         </Text>
       </PressableButton>
 

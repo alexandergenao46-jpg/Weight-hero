@@ -1,3 +1,4 @@
+import { useWindowDimensions, TextInput, Pressable } from 'react-native';
 import { useAppStyles } from '@/hooks/use-app-styles';
 import ExerciseProgressCard from '@/components/stats/ExerciseProgressCard';
 
@@ -64,6 +65,10 @@ type ExerciseDisplay =
 
 export default function ExerciseProgressSection() {
   const styles = useAppStyles(baseStyles);
+  const {width} = useWindowDimensions();
+  const [search,setSearch] = useState('');
+  const [group,setGroup] = useState('All');
+  const [sort,setSort] = useState<'level'|'name'|'lowest'>('level');
   const [
     exercises,
     setExercises,
@@ -551,6 +556,12 @@ export default function ExerciseProgressSection() {
       >
         Train exercises, earn XP, level them up, and build your collection.
       </Text>
+      {!loading && !errorMessage && exercises.length > 0 && <View style={{gap:8,marginBottom:12}}>
+        <TextInput value={search} onChangeText={setSearch} placeholder="Search exercises" placeholderTextColor="#8B949E" style={{minHeight:48,borderWidth:1,borderColor:'#718096',borderRadius:8,padding:10,color:styles.title.color}}/>
+        <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{['All',...new Set(exercises.map(e=>e.muscleGroup))].map(g=><Pressable accessibilityRole="button" accessibilityState={{selected:group===g}} key={g} onPress={()=>setGroup(g)} style={{minHeight:40,justifyContent:'center',paddingHorizontal:9,borderWidth:1,borderRadius:8,borderColor:group===g?'#83B747':'#718096'}}><Text style={{color:styles.title.color,fontSize:width<380?12:13}}>{g}</Text></Pressable>)}</View>
+        <Pressable accessibilityRole="button" onPress={()=>setSort(v=>v==='level'?'lowest':v==='lowest'?'name':'level')} style={{minHeight:48,justifyContent:'center'}}><Text style={{color:styles.title.color}}>Sort: {sort==='level'?'Highest level':sort==='lowest'?'Lowest level':'Name'} (tap to change)</Text></Pressable>
+        {!exercises.some(e => (group === 'All' || e.muscleGroup === group) && e.exerciseName.toLowerCase().includes(search.trim().toLowerCase())) && <Text style={{color:styles.title.color}}>No matching exercises.</Text>}
+      </View>}
 
       {/* ====================================
           LOADING
@@ -634,7 +645,7 @@ export default function ExerciseProgressSection() {
             styles.cardGrid
           }
         >
-          {exercises.map(
+          {exercises.filter(e => (group === 'All' || e.muscleGroup === group) && e.exerciseName.toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>sort==='name'?a.exerciseName.localeCompare(b.exerciseName):sort==='lowest'?a.level-b.level||a.xp-b.xp:b.level-a.level||b.xp-a.xp).map(
             (
               exercise
             ) => (
@@ -642,9 +653,7 @@ export default function ExerciseProgressSection() {
                 key={
                   exercise.exerciseId
                 }
-                style={
-                  styles.cardSlot
-                }
+                style={[styles.cardSlot, { width: '48%' }]}
               >
                 <ExerciseProgressCard
                   exerciseId={

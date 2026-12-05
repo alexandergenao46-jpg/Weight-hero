@@ -1,3 +1,4 @@
+import { useResponsive } from '@/hooks/useResponsive';
 import { useAppStyles } from '@/hooks/use-app-styles';
 import RankBadge from '@/components/progression/RankBadge';
 import XpProgressBar from '@/components/progression/XpProgressBar';
@@ -21,7 +22,8 @@ import {
     View,
 } from 'react-native';
 
-export default function PlayerProgressCard() {
+export default function PlayerProgressCard({compact = false}: {compact?: boolean}) {
+  const {contentWidth} = useResponsive();
   const styles = useAppStyles(baseStyles);
   const [
     progress,
@@ -155,7 +157,7 @@ export default function PlayerProgressCard() {
         level={
           progress.level
         }
-        size={170}
+        size={compact ? 88 : Math.min(170,contentWidth * .45)}
       />
 
       {/* Overall XP */}
@@ -177,7 +179,7 @@ export default function PlayerProgressCard() {
           totalXp={
             progress.xp
           }
-          width={280}
+          width={Math.min(280,contentWidth * .78)}
         />
 
         <Text

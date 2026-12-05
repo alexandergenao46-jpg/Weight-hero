@@ -1,3 +1,4 @@
+import { Action, Panel, Label } from '@/components/ui/Dashboard';
 import { useAppStyles } from '@/hooks/use-app-styles';
 import { usePreferences, type WeightUnit, type AppTheme } from '@/contexts/PreferencesContext';
 import { useActiveWorkout } from '@/contexts/ActiveWorkoutContext';
@@ -33,6 +34,16 @@ export default function SettingsScreen() {
   const [email, setEmail] = useState('');
   const { unit, theme, savePreferences } = usePreferences();
   const { active } = useActiveWorkout();
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+  async function logout() {
+    if (active || loggingOut) return;
+    setLoggingOut(true); setLogoutError('');
+    try { const { error } = await supabase.auth.signOut(); if (error) throw error; router.replace('/login'); }
+    catch (e) { setLogoutError((e as {message?: string})?.message || 'Could not log out.'); }
+    finally { setLoggingOut(false); }
+  }
   const [savingPreference, setSavingPreference] = useState(false);
   const [preferenceError, setPreferenceError] = useState('');
 
@@ -400,6 +411,15 @@ export default function SettingsScreen() {
         </View>
       )}
 
+      <Text style={styles.sectionLabel}>ACCOUNT</Text>
+      <Panel>
+        {active ? <Label>Finish your active workout before signing out.</Label> : confirmLogout ? <>
+          <Label>Are you sure you want to log out?</Label>
+          <Action label={loggingOut ? 'Logging out…' : 'Confirm logout'} disabled={loggingOut} onPress={() => void logout()}/>
+          <Action label="Cancel" secondary disabled={loggingOut} onPress={() => setConfirmLogout(false)}/>
+        </> : <Action label="Log out" secondary onPress={() => setConfirmLogout(true)}/>}
+        {logoutError ? <Label>{logoutError}</Label> : null}
+      </Panel>
       <Text style={styles.sectionLabel}>ABOUT</Text>
       <View style={styles.card}>
         <Text style={styles.cardLabel}>App version</Text>

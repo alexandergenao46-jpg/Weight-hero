@@ -1,3 +1,4 @@
+import { useWindowDimensions } from 'react-native';
 import { useMemo } from 'react';
 import { usePreferences } from '@/contexts/PreferencesContext';
 // Translate the existing dark palette without changing layout or brand-green fills.
@@ -13,13 +14,16 @@ const lightText: Record<string, string> = {
 };
 export function useAppStyles<T extends object>(base: T): T {
   const { theme } = usePreferences();
+  const { width } = useWindowDimensions();
+  const scale = Math.max(.95, Math.min(1.10, width / 390));
   return useMemo(() => {
-    if (theme === 'dark') return base;
+    // Keep typography responsive in both themes.
     const entries = Object.entries(base).map(([name, raw]) => {
       if (!raw || typeof raw !== 'object') return [name, raw];
       const style = { ...raw } as Record<string, unknown>;
       for (const [key, value] of Object.entries(style)) {
-        if (typeof value !== 'string') continue;
+        if (key === 'fontSize' && typeof value === 'number') { style[key] = Math.max(10, Math.round(value * scale)); continue; }
+        if (theme === 'dark' || typeof value !== 'string') continue;
         const color = value.toLowerCase();
         if (key === 'color') {
           style[key] = lightText[color] ?? value;
@@ -32,5 +36,5 @@ export function useAppStyles<T extends object>(base: T): T {
       return [name, style];
     });
     return Object.fromEntries(entries) as T;
-  }, [base, theme]);
+  }, [base, theme, scale]);
 }

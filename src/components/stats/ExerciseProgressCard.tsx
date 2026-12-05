@@ -1,3 +1,4 @@
+import { useWindowDimensions, Platform } from 'react-native';
 import { usePreferences, displayWeight } from '@/contexts/PreferencesContext';
 import {
   Animated,
@@ -178,6 +179,8 @@ export default function ExerciseProgressCard({
   onAbout,
 }: Props) {
   const { unit } = usePreferences();
+  const {width,fontScale} = useWindowDimensions();
+  const compact = width < 700;
   const [
     flipped,
     setFlipped,
@@ -232,8 +235,7 @@ export default function ExerciseProgressCard({
 
         tension: 10,
 
-        useNativeDriver:
-          false,
+        useNativeDriver: Platform.OS !== 'web',
       }
     ).start();
 
@@ -299,9 +301,7 @@ export default function ExerciseProgressCard({
 
   return (
     <View
-      style={
-        styles.wrapper
-      }
+      style={[styles.wrapper, {minHeight: Math.max(compact ? 390 : 430, Math.min(700, 390 * fontScale))}]}
     >
       {/* ====================================
           FRONT
@@ -341,9 +341,7 @@ export default function ExerciseProgressCard({
         ]}
       >
         <PressableButton
-          style={
-            styles.cardPressArea
-          }
+          style={[styles.cardPressArea, compact && {padding: 6}]}
           onPress={
             flipCard
           }
@@ -361,7 +359,7 @@ export default function ExerciseProgressCard({
 
             <View
               style={[
-                styles.muscleIconBox,
+                styles.muscleIconBox, compact && {width: 26,height:26,marginRight:4},
 
                 {
                   borderColor:
@@ -405,9 +403,7 @@ export default function ExerciseProgressCard({
               }
             >
               <Text
-                style={
-                  styles.exerciseName
-                }
+                style={[styles.exerciseName,compact && {fontSize:13}]}
                 numberOfLines={
                   2
                 }
@@ -437,7 +433,7 @@ export default function ExerciseProgressCard({
 
             <View
               style={[
-                styles.levelCircle,
+                styles.levelCircle, compact && {width:30,height:30,borderRadius:15},
 
                 {
                   backgroundColor:
@@ -746,9 +742,7 @@ export default function ExerciseProgressCard({
         ]}
       >
         <PressableButton
-          style={
-            styles.cardPressArea
-          }
+          style={[styles.cardPressArea, compact && {padding: 6}]}
           onPress={
             flipCard
           }

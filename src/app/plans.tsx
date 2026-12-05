@@ -342,7 +342,7 @@ export default function PlansScreen() {
     } else if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/(tabs)');
+      router.replace('/(tabs)/workout');
     }
   }
 

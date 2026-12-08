@@ -1,6 +1,7 @@
 import { useAppStyles } from '@/hooks/use-app-styles';
+import { Image } from 'expo-image';
+
 import {
-    Image,
     StyleSheet,
     Text,
     View,
@@ -75,7 +76,7 @@ export default function RankBadge({
           width: size,
           height: size,
         }}
-        resizeMode="contain"
+        contentFit="contain"
       />
 
       {showDetails ? (

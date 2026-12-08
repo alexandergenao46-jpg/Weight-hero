@@ -66,6 +66,10 @@ type ExerciseDisplay =
 export default function ExerciseProgressSection() {
   const styles = useAppStyles(baseStyles);
   const {width} = useWindowDimensions();
+  const [gridWidth, setGridWidth] = useState(0);
+  // Measure the actual grid, not the screen (safe areas and padding vary).
+  const availableWidth = gridWidth || Math.min(width * 0.94, 720);
+  const cardWidth = Math.floor(availableWidth * 0.48);
   const [search,setSearch] = useState('');
   const [group,setGroup] = useState('All');
   const [sort,setSort] = useState<'level'|'name'|'lowest'>('level');
@@ -641,9 +645,8 @@ export default function ExerciseProgressSection() {
       {!loading &&
       !errorMessage ? (
         <View
-          style={
-            styles.cardGrid
-          }
+          style={styles.cardGrid}
+          onLayout={({ nativeEvent }) => setGridWidth(nativeEvent.layout.width)}
         >
           {exercises.filter(e => (group === 'All' || e.muscleGroup === group) && e.exerciseName.toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>sort==='name'?a.exerciseName.localeCompare(b.exerciseName):sort==='lowest'?a.level-b.level||a.xp-b.xp:b.level-a.level||b.xp-a.xp).map(
             (
@@ -653,9 +656,10 @@ export default function ExerciseProgressSection() {
                 key={
                   exercise.exerciseId
                 }
-                style={[styles.cardSlot, { width: '48%' }]}
+                style={[styles.cardSlot, { width: cardWidth }]}
               >
                 <ExerciseProgressCard
+                  cardWidth={cardWidth}
                   exerciseId={
                     exercise.exerciseId
                   }
@@ -840,8 +844,8 @@ const baseStyles =
     },
 
     cardSlot: {
-      width:
-        '48%',
+      minWidth: 0,
+      flexShrink: 0,
     },
 
     // ========================================

@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useAppStyles } from '@/hooks/use-app-styles';
 import { usePreferences, displayWeight } from '@/contexts/PreferencesContext';
 import XpProgressBar from '@/components/progression/XpProgressBar';
@@ -29,7 +30,7 @@ import {
 
 import {
   ActivityIndicator,
-  Image,
+
   ScrollView,
   StyleSheet,
   Text,
@@ -597,7 +598,7 @@ export default function ExercisesScreen() {
                       style={
                         styles.groupGif
                       }
-                      resizeMode="contain"
+                      contentFit="contain"
                     />
                   ) : null}
                 </View>

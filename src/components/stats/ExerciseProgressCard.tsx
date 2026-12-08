@@ -1,14 +1,11 @@
-import { useWindowDimensions, Platform } from 'react-native';
-import { usePreferences, displayWeight } from '@/contexts/PreferencesContext';
-import {
-  Animated,
-  Image,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { getMuscleGroupGif } from '@/constants/muscleGroupGifs';
 import PressableButton from '@/components/ui/PressableButton';
+import { getMuscleGroupGif } from '@/constants/muscleGroupGifs';
+import { displayWeight, usePreferences } from '@/contexts/PreferencesContext';
+import { Image } from 'expo-image';
+import {
+  Animated, Platform, StyleSheet,
+  Text, useWindowDimensions, View
+} from 'react-native';
 
 import {
   useRef,
@@ -89,6 +86,7 @@ const rankThemes = {
 // ============================================
 
 type Props = {
+  cardWidth: number;
   exerciseId: number;
 
   exerciseName: string;
@@ -151,6 +149,7 @@ function formatNumber(
 // ============================================
 
 export default function ExerciseProgressCard({
+  cardWidth,
   exerciseId,
 
   exerciseName,
@@ -179,8 +178,16 @@ export default function ExerciseProgressCard({
   onAbout,
 }: Props) {
   const { unit } = usePreferences();
-  const {width,fontScale} = useWindowDimensions();
-  const compact = width < 700;
+  const {fontScale} = useWindowDimensions();
+  const compact = cardWidth < 280;
+  const styles = compact ? compactStyles : desktopStyles;
+  // Explicit width and height avoid Yoga deriving a wider card from aspectRatio.
+  // Keep enough room for the more information-dense back face.
+  const cardHeight = Math.ceil(Math.max(
+    compact ? 310 : 430,
+    cardWidth / (compact ? 0.58 : 0.72),
+    (compact ? 310 : 390) * Math.max(1, fontScale),
+  ));
   const [
     flipped,
     setFlipped,
@@ -301,7 +308,7 @@ export default function ExerciseProgressCard({
 
   return (
     <View
-      style={[styles.wrapper, {minHeight: Math.max(compact ? 390 : 430, Math.min(700, 390 * fontScale))}]}
+      style={[styles.wrapper, {width: cardWidth, height: cardHeight}]}
     >
       {/* ====================================
           FRONT
@@ -341,7 +348,7 @@ export default function ExerciseProgressCard({
         ]}
       >
         <PressableButton
-          style={[styles.cardPressArea, compact && {padding: 6}]}
+          style={styles.cardPressArea}
           onPress={
             flipCard
           }
@@ -359,7 +366,7 @@ export default function ExerciseProgressCard({
 
             <View
               style={[
-                styles.muscleIconBox, compact && {width: 26,height:26,marginRight:4},
+                styles.muscleIconBox,
 
                 {
                   borderColor:
@@ -375,7 +382,8 @@ export default function ExerciseProgressCard({
                   style={
                     styles.muscleIcon
                   }
-                  resizeMode="contain"
+                  contentFit="contain"
+                  autoplay={Platform.OS === 'web'}
                 />
               ) : (
                 <Text
@@ -403,7 +411,7 @@ export default function ExerciseProgressCard({
               }
             >
               <Text
-                style={[styles.exerciseName,compact && {fontSize:13}]}
+                style={styles.exerciseName}
                 numberOfLines={
                   2
                 }
@@ -433,7 +441,7 @@ export default function ExerciseProgressCard({
 
             <View
               style={[
-                styles.levelCircle, compact && {width:30,height:30,borderRadius:15},
+                styles.levelCircle,
 
                 {
                   backgroundColor:
@@ -481,7 +489,8 @@ export default function ExerciseProgressCard({
                 style={
                   styles.rankGif
                 }
-                resizeMode="contain"
+                contentFit="contain"
+                autoplay={Platform.OS === 'web'}
               />
             ) : (
               <Text
@@ -742,7 +751,7 @@ export default function ExerciseProgressCard({
         ]}
       >
         <PressableButton
-          style={[styles.cardPressArea, compact && {padding: 6}]}
+          style={styles.cardPressArea}
           onPress={
             flipCard
           }
@@ -769,7 +778,8 @@ export default function ExerciseProgressCard({
                   style={
                     styles.backMuscleIcon
                   }
-                  resizeMode="contain"
+                  contentFit="contain"
+                  autoplay={Platform.OS === 'web' || flipped}
                 />
               ) : null}
 
@@ -1119,15 +1129,9 @@ export default function ExerciseProgressCard({
 // STYLES
 // ============================================
 
-const styles =
+const desktopStyles =
   StyleSheet.create({
     wrapper: {
-      width:
-        '100%',
-
-      aspectRatio:
-        0.72,
-
       position:
         'relative',
     },
@@ -1797,3 +1801,49 @@ const styles =
         7,
     },
   });
+
+// Preserve the desktop style; only compact cards use these overrides.
+const compactStyles = StyleSheet.create({
+  ...desktopStyles,
+  card: { ...desktopStyles.card, borderWidth: 2, borderRadius: 10 },
+  cardPressArea: { ...desktopStyles.cardPressArea, padding: 6 },
+  cardHeader: { ...desktopStyles.cardHeader, minHeight: 40 },
+  muscleIconBox: { ...desktopStyles.muscleIconBox, width: 26, height: 26, marginRight: 4, borderRadius: 5, flexShrink: 0 },
+  muscleFallback: { ...desktopStyles.muscleFallback, fontSize: 13 },
+  titleArea: { ...desktopStyles.titleArea, minWidth: 0, paddingRight: 3 },
+  exerciseName: { ...desktopStyles.exerciseName, fontSize: 11 },
+  muscleGroup: { ...desktopStyles.muscleGroup, fontSize: 9 },
+  levelCircle: { ...desktopStyles.levelCircle, width: 26, height: 26, borderRadius: 13, flexShrink: 0 },
+  levelLabel: { ...desktopStyles.levelLabel, fontSize: 6 },
+  levelNumber: { ...desktopStyles.levelNumber, fontSize: 12 },
+  artArea: { ...desktopStyles.artArea, minHeight: 75, marginVertical: 6, borderWidth: 1, borderRadius: 6 },
+  rankLabel: { ...desktopStyles.rankLabel, bottom: 4, paddingHorizontal: 6, paddingVertical: 2 },
+  rankName: { ...desktopStyles.rankName, fontSize: 8 },
+  xpSection: { ...desktopStyles.xpSection, marginBottom: 6 },
+  xpHeader: { ...desktopStyles.xpHeader, marginBottom: 3 },
+  xpLabel: { ...desktopStyles.xpLabel, fontSize: 9 },
+  xpValue: { ...desktopStyles.xpValue, fontSize: 9 },
+  progressTrack: { ...desktopStyles.progressTrack, height: 5 },
+  frontStats: { ...desktopStyles.frontStats, paddingVertical: 5, borderRadius: 6 },
+  frontStat: { ...desktopStyles.frontStat, minWidth: 0 },
+  frontStatLabel: { ...desktopStyles.frontStatLabel, fontSize: 7, textAlign: 'center' },
+  frontStatValue: { ...desktopStyles.frontStatValue, fontSize: 11, textAlign: 'center' },
+  frontStatSub: { ...desktopStyles.frontStatSub, fontSize: 8 },
+  backHeader: { ...desktopStyles.backHeader, paddingBottom: 4, marginBottom: 5 },
+  backMuscleIcon: { ...desktopStyles.backMuscleIcon, width: 24, height: 24, marginRight: 4 },
+  backTitleArea: { ...desktopStyles.backTitleArea, minWidth: 0 },
+  backTitle: { ...desktopStyles.backTitle, fontSize: 11 },
+  backRank: { ...desktopStyles.backRank, fontSize: 8 },
+  oneRepMaxBox: { ...desktopStyles.oneRepMaxBox, paddingVertical: 4, marginBottom: 5 },
+  oneRepValue: { ...desktopStyles.oneRepValue, fontSize: 17 },
+  statGrid: { ...desktopStyles.statGrid, gap: 4 },
+  backStat: { ...desktopStyles.backStat, padding: 4, minWidth: 0 },
+  backStatValue: { ...desktopStyles.backStatValue, fontSize: 10 },
+  nextLevelBox: { ...desktopStyles.nextLevelBox, marginTop: 5, padding: 4 },
+  buttonRow: { ...desktopStyles.buttonRow, gap: 4 },
+  secondaryButton: { ...desktopStyles.secondaryButton, paddingVertical: 6, minWidth: 0 },
+  primaryButton: { ...desktopStyles.primaryButton, paddingVertical: 6, minWidth: 0 },
+  secondaryButtonText: { ...desktopStyles.secondaryButtonText, fontSize: 8, textAlign: 'center' },
+  primaryButtonText: { ...desktopStyles.primaryButtonText, fontSize: 8, textAlign: 'center' },
+  flipHint: { ...desktopStyles.flipHint, marginTop: 4 },
+});

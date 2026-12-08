@@ -1,16 +1,15 @@
 import { useAppStyles } from '@/hooks/use-app-styles';
 import { Image } from 'expo-image';
-
 import {
-    StyleSheet,
-    Text,
-    View,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 
 import {
-    getRankFromLevel,
-    getRankProgress,
-    type RankName,
+  getRankFromLevel,
+  getRankProgress,
+  type RankName,
 } from '@/utils/rankSystem';
 
 type Props = {

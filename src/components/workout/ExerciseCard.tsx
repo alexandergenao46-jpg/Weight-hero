@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useAppStyles } from '@/hooks/use-app-styles';
 import { useActiveWorkout } from '@/contexts/ActiveWorkoutContext';
 import { displayWeight } from '@/contexts/PreferencesContext';
@@ -7,7 +8,7 @@ import type {
 } from '@/contexts/ActiveWorkoutContext';
 
 import {
-  Image,
+
   StyleSheet,
   Text,
   TextInput,
@@ -15,32 +16,7 @@ import {
 } from 'react-native';
 import PressableButton from '@/components/ui/PressableButton';
 
-const groupGifs: Record<
-  string,
-  any
-> = {
-  'Upper Chest': require('../../../assets/gifs/upperchest.gif'),
-
-  'Lower Chest': require('../../../assets/gifs/lowerchest.gif'),
-
-  'Front Delts': require('../../../assets/gifs/frontdelts.gif'),
-
-  'Middle Delt': require('../../../assets/gifs/middledelt.gif'),
-
-  'Rear Delt': require('../../../assets/gifs/reardelt.gif'),
-
-  Biceps: require('../../../assets/gifs/biceps.gif'),
-
-  Forearms: require('../../../assets/gifs/forearms.gif'),
-
-  Abs: require('../../../assets/gifs/abs.gif'),
-
-  Obliques: require('../../../assets/gifs/obliques.gif'),
-
-  Traps: require('../../../assets/gifs/traps.gif'),
-
-  'Upper Back': require('../../../assets/gifs/upperback.gif'),
-};
+import { getMuscleGroupGif } from '@/constants/muscleGroupGifs';
 
 type Props = {
   exercise: SessionExercise;
@@ -75,6 +51,7 @@ export default function ExerciseCard({
 }: Props) {
   const styles = useAppStyles(baseStyles);
   const { workoutUnit } = useActiveWorkout();
+  const muscleGif = getMuscleGroupGif(exercise.group ?? '');
   return (
     <View
       style={
@@ -86,20 +63,13 @@ export default function ExerciseCard({
           styles.exerciseHeader
         }
       >
-        {exercise.group &&
-        groupGifs[
-          exercise.group
-        ] ? (
+        {muscleGif ? (
           <Image
-            source={
-              groupGifs[
-                exercise.group
-              ]
-            }
+            source={muscleGif}
             style={
               styles.exerciseGif
             }
-            resizeMode="contain"
+            contentFit="contain"
           />
         ) : null}
 

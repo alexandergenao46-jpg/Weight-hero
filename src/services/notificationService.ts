@@ -21,8 +21,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { supabase } from '@/services/supabase';
 import { getGymStreak } from '@/services/streakService';
+import { supabase } from '@/services/supabase';
 import { getRankFromLevel } from '@/utils/rankSystem';
 import { formatLocalDate } from '@/utils/workoutStats';
 
@@ -70,9 +70,14 @@ export function configureNotifications() {
   });
 
   if (Platform.OS === 'android') {
-    void Notifications.setNotificationChannelAsync('default', {
-      name: 'Weight Hero',
-      importance: Notifications.AndroidImportance.DEFAULT,
+  void Notifications.setNotificationChannelAsync('default', {
+    name: 'Weight Hero',
+    importance: Notifications.AndroidImportance.DEFAULT,
+  }).catch((error) => {
+    console.warn(
+      'Unable to configure Android notification channel:',
+      error
+     );
     });
   }
 }

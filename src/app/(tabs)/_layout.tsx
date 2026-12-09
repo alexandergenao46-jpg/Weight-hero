@@ -1,8 +1,8 @@
-
 import { usePreferences } from '@/contexts/PreferencesContext';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const tabs: {
   name: string;
@@ -37,6 +37,7 @@ const tabs: {
 ];
 
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
   const { theme } = usePreferences();
   const light = theme === 'light';
 
@@ -66,6 +67,9 @@ export default function TabLayout() {
           borderTopColor: colors.border,
           borderTopWidth: 1,
           elevation: 0,
+          height: 69 + insets.bottom,
+          paddingBottom: 6 + insets.bottom,
+          paddingTop: 4,
         },
 
         tabBarItemStyle: {

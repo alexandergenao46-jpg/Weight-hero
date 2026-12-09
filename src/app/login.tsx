@@ -1,3 +1,4 @@
+import PressableButton from '@/components/ui/PressableButton';
 import { supabase } from '@/services/supabase';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -10,7 +11,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import PressableButton from '@/components/ui/PressableButton';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');

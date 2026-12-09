@@ -86,19 +86,16 @@ export function useWorkoutHistory() {
             );
           }
 
-          const {
-            data,
-            error,
-          } =
-            await supabase
-              .from(
-                'workouts'
-              )
+          const data: any[] = [];
+          const pageSize = 500;
+          for (let offset = 0; ; offset += pageSize) {
+            const { data: page, error } = await supabase.from('workouts')
               .select(`
                 workout_id,
                 workout_name,
                 workout_date,
                 duration_minutes,
+                end_time,
 
                 workout_exercises (
                   workout_exercise_id,
@@ -128,16 +125,10 @@ export function useWorkoutHistory() {
                     false,
                 }
               )
-              .order(
-                'workout_id',
-                {
-                  ascending:
-                    false,
-                }
-              );
-
-          if (error) {
-            throw error;
+              .order('workout_id', { ascending: false }).range(offset, offset + pageSize - 1);
+            if (error) throw error;
+            data.push(...(page ?? []));
+            if (!page || page.length < pageSize) break;
           }
 
           const formatted =
@@ -156,8 +147,8 @@ export function useWorkoutHistory() {
                 workout_date:
                   workout.workout_date,
 
-                duration_minutes:
-                  workout.duration_minutes,
+                duration_minutes: workout.duration_minutes,
+                end_time: workout.end_time,
 
                 workout_exercises:
                   (
@@ -444,7 +435,7 @@ export function useWorkoutHistory() {
     range,
     periodOffset,
     periodLabel,
-
+    workouts,
     filteredWorkouts,
 
     stats,

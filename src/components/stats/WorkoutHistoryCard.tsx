@@ -10,11 +10,11 @@ import {
 } from '@/utils/workoutStats';
 
 import {
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
 type Props = {
   workout:
@@ -44,7 +44,7 @@ export default function WorkoutHistoryCard({
         styles.workoutCard
       }
     >
-      <TouchableOpacity
+      <PressableButton
         style={
           styles.workoutHeader
         }
@@ -111,7 +111,7 @@ export default function WorkoutHistoryCard({
             ? '▲'
             : '▼'}
         </Text>
-      </TouchableOpacity>
+      </PressableButton>
 
       {expanded ? (
         <View

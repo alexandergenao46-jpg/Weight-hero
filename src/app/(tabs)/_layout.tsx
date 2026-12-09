@@ -18,9 +18,7 @@ export default function TabLayout() {
           backgroundColor: light ? '#FFFFFF' : '#1E293B',
           borderTopColor: light ? '#CBD5E1' : '#374151',
           borderTopWidth: 1,
-          height: 65,
           paddingTop: 6,
-          paddingBottom: 8,
         },
 
         tabBarLabelStyle: {
@@ -52,9 +50,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="HistoryScreen"
         options={{
-          title: 'Stats',
+          title: 'Ranks',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="stats-chart-outline" size={size} color={typeof color === 'string' ? color : '#9CA3AF'} />
+            <Ionicons name="trophy-outline" size={size} color={typeof color === 'string' ? color : '#9CA3AF'} />
           ),
         }}
       />

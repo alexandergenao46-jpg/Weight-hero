@@ -8,9 +8,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
 export default function Signup() {
   const [username, setUsername] = useState('');
@@ -132,14 +132,14 @@ export default function Signup() {
                 autoCorrect={false}
                 autoComplete="new-password"
               />
-              <TouchableOpacity
+              <PressableButton
                 onPress={() => setShowPassword((prev) => !prev)}
                 style={{ position: 'absolute', right: 12, top: 0, bottom: 0, justifyContent: 'center' }}
               >
                 <Text style={{ color: '#34A853', fontWeight: '600' }}>
                   {showPassword ? 'Hide' : 'Show'}
                 </Text>
-              </TouchableOpacity>
+              </PressableButton>
             </View>
             
 
@@ -156,14 +156,14 @@ export default function Signup() {
                 onSubmitEditing={handleSignup}
                 returnKeyType="go"
               />
-              <TouchableOpacity
+              <PressableButton
                 onPress={() => setShowConfirm((prev) => !prev)}
                 style={{ position: 'absolute', right: 12, top: 0, bottom: 0, justifyContent: 'center' }}
               >
                 <Text style={{ color: '#34A853', fontWeight: '600' }}>
                   {showConfirm ? 'Hide' : 'Show'}
                 </Text>
-              </TouchableOpacity>
+              </PressableButton>
             </View>
 
             {errorMessage ? (
@@ -174,7 +174,7 @@ export default function Signup() {
               <Text style={styles.successText}>{message}</Text>
             ) : null}
 
-            <TouchableOpacity
+            <PressableButton
               onPress={handleSignup}
               disabled={loading}
               style={[styles.signupButton, loading && styles.buttonDisabled]}
@@ -182,14 +182,14 @@ export default function Signup() {
               <Text style={styles.signupButtonText}>
                 {loading ? 'CREATING ACCOUNT...' : 'REGISTER'}
               </Text>
-            </TouchableOpacity>
+            </PressableButton>
 
             <View style={styles.footerLinksContainer}>
-              <TouchableOpacity onPress={() => router.push('/login')}>
+              <PressableButton onPress={() => router.push('/login')}>
                 <Text style={styles.footerLinkText}>
                   Already have an account? Sign In
                 </Text>
-              </TouchableOpacity>
+              </PressableButton>
             </View>
           </View>
         </View>

@@ -13,7 +13,7 @@ import {
 } from '@/utils/xpSystem';
 
 import {
-  getRankFromLevel,
+  getExerciseRankFromLevel,
 } from '@/utils/rankSystem';
 
 import {
@@ -33,12 +33,12 @@ import {
 
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
 // ============================================
 // HELPERS
@@ -590,7 +590,7 @@ export default function ExerciseDetailsScreen() {
             'Exercise not found.'}
         </Text>
 
-        <Pressable
+        <PressableButton
           style={
             styles.backButton
           }
@@ -607,7 +607,7 @@ export default function ExerciseDetailsScreen() {
           >
             Back to Stats
           </Text>
-        </Pressable>
+        </PressableButton>
       </View>
     );
   }
@@ -617,7 +617,7 @@ export default function ExerciseDetailsScreen() {
   // ==========================================
 
   const rank =
-    getRankFromLevel(
+    getExerciseRankFromLevel(
       details.level
     );
 
@@ -659,7 +659,7 @@ export default function ExerciseDetailsScreen() {
           BACK
           ==================================== */}
 
-      <Pressable
+      <PressableButton
         onPress={() =>
           router.replace(
             '/(tabs)/HistoryScreen'
@@ -676,7 +676,7 @@ export default function ExerciseDetailsScreen() {
         >
           ← Stats
         </Text>
-      </Pressable>
+      </PressableButton>
 
       {/* ====================================
           HERO

@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useAppStyles } from '@/hooks/use-app-styles';
 import { useActiveWorkout } from '@/contexts/ActiveWorkoutContext';
 import { displayWeight } from '@/contexts/PreferencesContext';
@@ -7,40 +8,15 @@ import type {
 } from '@/contexts/ActiveWorkoutContext';
 
 import {
-  Image,
+
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
-const groupGifs: Record<
-  string,
-  any
-> = {
-  'Upper Chest': require('../../../assets/gifs/upperchest.gif'),
-
-  'Lower Chest': require('../../../assets/gifs/lowerchest.gif'),
-
-  'Front Delts': require('../../../assets/gifs/frontdelts.gif'),
-
-  'Middle Delt': require('../../../assets/gifs/middledelt.gif'),
-
-  'Rear Delt': require('../../../assets/gifs/reardelt.gif'),
-
-  Biceps: require('../../../assets/gifs/biceps.gif'),
-
-  Forearms: require('../../../assets/gifs/forearms.gif'),
-
-  Abs: require('../../../assets/gifs/abs.gif'),
-
-  Obliques: require('../../../assets/gifs/obliques.gif'),
-
-  Traps: require('../../../assets/gifs/traps.gif'),
-
-  'Upper Back': require('../../../assets/gifs/upperback.gif'),
-};
+import { getMuscleGroupGif } from '@/constants/muscleGroupGifs';
 
 type Props = {
   exercise: SessionExercise;
@@ -75,6 +51,7 @@ export default function ExerciseCard({
 }: Props) {
   const styles = useAppStyles(baseStyles);
   const { workoutUnit } = useActiveWorkout();
+  const muscleGif = getMuscleGroupGif(exercise.group ?? '');
   return (
     <View
       style={
@@ -86,20 +63,13 @@ export default function ExerciseCard({
           styles.exerciseHeader
         }
       >
-        {exercise.group &&
-        groupGifs[
-          exercise.group
-        ] ? (
+        {muscleGif ? (
           <Image
-            source={
-              groupGifs[
-                exercise.group
-              ]
-            }
+            source={muscleGif}
             style={
               styles.exerciseGif
             }
-            resizeMode="contain"
+            contentFit="contain"
           />
         ) : null}
 
@@ -125,7 +95,7 @@ export default function ExerciseCard({
           </Text>
         </View>
 
-        <TouchableOpacity
+        <PressableButton
           style={
             styles.removeExerciseButton
           }
@@ -142,7 +112,7 @@ export default function ExerciseCard({
           >
             Remove
           </Text>
-        </TouchableOpacity>
+        </PressableButton>
       </View>
 
       <View
@@ -318,7 +288,7 @@ export default function ExerciseCard({
                   styles.colCheck
                 }
               >
-                <TouchableOpacity
+                <PressableButton
                   style={[
                     styles.checkBox,
 
@@ -345,7 +315,7 @@ export default function ExerciseCard({
                       ? '✓'
                       : ''}
                   </Text>
-                </TouchableOpacity>
+                </PressableButton>
               </View>
 
               <View
@@ -353,7 +323,7 @@ export default function ExerciseCard({
                   styles.colDelete
                 }
               >
-                <TouchableOpacity
+                <PressableButton
                   onPress={() =>
                     onRemoveSet(
                       exercise.exerciseId,
@@ -368,14 +338,14 @@ export default function ExerciseCard({
                   >
                     ×
                   </Text>
-                </TouchableOpacity>
+                </PressableButton>
               </View>
             </View>
           );
         }
       )}
 
-      <TouchableOpacity
+      <PressableButton
         style={
           styles.addSetButton
         }
@@ -392,7 +362,7 @@ export default function ExerciseCard({
         >
           + Add Set
         </Text>
-      </TouchableOpacity>
+      </PressableButton>
     </View>
   );
 }
@@ -419,9 +389,9 @@ const baseStyles =
     },
 
     exerciseGif: {
-      width: 60,
-
-      height: 60,
+      width: '16%',
+      aspectRatio: 1,
+      maxWidth: 80,
 
       borderRadius: 10,
 
@@ -430,6 +400,7 @@ const baseStyles =
 
     exerciseTitleArea: {
       flex: 1,
+      minWidth: 0,
     },
 
     exerciseTitle: {
@@ -506,13 +477,13 @@ const baseStyles =
     },
 
     colSet: {
-      width: 42,
+      width: '10%',
 
       textAlign: 'center',
     },
 
     colPrevious: {
-      width: 90,
+      width: '22%',
 
       alignItems: 'center',
 
@@ -523,17 +494,17 @@ const baseStyles =
     colInput: {
       flex: 1,
 
-      paddingHorizontal: 4,
+      paddingHorizontal: 2,
     },
 
     colCheck: {
-      width: 44,
+      width: '13%',
 
       alignItems: 'center',
     },
 
     colDelete: {
-      width: 32,
+      width: '10%',
 
       alignItems: 'center',
     },
@@ -553,6 +524,8 @@ const baseStyles =
     },
 
     input: {
+      minWidth: 0,
+      minHeight: 44,
       backgroundColor:
         '#FFFFFF',
 
@@ -570,9 +543,9 @@ const baseStyles =
     },
 
     checkBox: {
-      width: 30,
-
-      height: 30,
+      width: '90%',
+      maxWidth: 42,
+      minHeight: 40,
 
       borderRadius: 7,
 

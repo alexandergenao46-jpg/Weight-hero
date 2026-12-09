@@ -17,13 +17,13 @@ import {
 } from 'react';
 
 import {
-    ActivityIndicator,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
 export default function RankScreen() {
   const styles = useAppStyles(baseStyles);
@@ -135,13 +135,13 @@ export default function RankScreen() {
             'Player rank could not be found.'}
         </Text>
 
-        <TouchableOpacity
+        <PressableButton
           style={
             styles.backButton
           }
           onPress={() =>
             router.replace(
-              '/(tabs)/Profile'
+              '/(tabs)/HistoryScreen'
             )
           }
         >
@@ -150,9 +150,9 @@ export default function RankScreen() {
               styles.backButtonText
             }
           >
-            Back to Profile
+            Back to Ranks
           </Text>
-        </TouchableOpacity>
+        </PressableButton>
       </View>
     );
   }
@@ -177,13 +177,13 @@ export default function RankScreen() {
           BACK TO PROFILE
           ==================================== */}
 
-      <TouchableOpacity
+      <PressableButton
         style={
           styles.topBack
         }
         onPress={() =>
           router.replace(
-            '/(tabs)/Profile'
+            '/(tabs)/HistoryScreen'
           )
         }
       >
@@ -192,9 +192,9 @@ export default function RankScreen() {
             styles.topBackText
           }
         >
-          ← Profile
+          ← Ranks
         </Text>
-      </TouchableOpacity>
+      </PressableButton>
 
       {/* ====================================
           PAGE TITLE

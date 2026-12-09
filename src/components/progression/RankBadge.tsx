@@ -1,15 +1,15 @@
 import { useAppStyles } from '@/hooks/use-app-styles';
+import { Image } from 'expo-image';
 import {
-    Image,
-    StyleSheet,
-    Text,
-    View,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 
 import {
-    getRankFromLevel,
-    getRankProgress,
-    type RankName,
+  getRankFromLevel,
+  getRankProgress,
+  type RankName,
 } from '@/utils/rankSystem';
 
 type Props = {
@@ -23,19 +23,23 @@ const rankGifs: Record<
   any
 > = {
   Bronze: require(
-    '../../../assets/progression/xp/Trial Logo Bronze.gif'
+    '../../../assets/progression/rank/Rank Bronze.gif'
   ),
 
   Silver: require(
-    '../../../assets/progression/xp/Trial Logo Silver.gif'
+    '../../../assets/progression/rank/Rank Silver.gif'
   ),
 
   Gold: require(
-    '../../../assets/progression/xp/Trial Logo Gold.gif'
+    '../../../assets/progression/rank/Rank Gold.gif'
+  ),
+
+  Platinum: require(
+    '../../../assets/progression/rank/Rank Platinum.gif'
   ),
 
   Diamond: require(
-    '../../../assets/progression/xp/Trial Logo Diamond.gif'
+    '../../../assets/progression/rank/Rank Diamond.gif'
   ),
 };
 
@@ -71,7 +75,7 @@ export default function RankBadge({
           width: size,
           height: size,
         }}
-        resizeMode="contain"
+        contentFit="contain"
       />
 
       {showDetails ? (

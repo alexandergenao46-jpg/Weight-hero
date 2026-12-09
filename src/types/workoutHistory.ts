@@ -34,6 +34,7 @@ export type WorkoutHistoryItem = {
     | null;
 
   workout_date: string;
+  end_time?: string | null;
 
   duration_minutes:
     | number

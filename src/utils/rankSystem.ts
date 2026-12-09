@@ -6,6 +6,7 @@ export type RankName =
   | 'Bronze'
   | 'Silver'
   | 'Gold'
+  | 'Platinum'
   | 'Diamond';
 
 export type PlayerRank = {
@@ -18,102 +19,105 @@ export type PlayerRank = {
   nextRankLevel: number | null;
 };
 
+export type RankThresholds = Record<RankName, number>;
+
+// Lowest rank first. Used to walk the ladder.
+export const RANK_ORDER: RankName[] = [
+  'Bronze',
+  'Silver',
+  'Gold',
+  'Platinum',
+  'Diamond',
+];
+
 // ============================================
-// RANK THRESHOLDS
+// OVERALL (PLAYER) RANK THRESHOLDS
 // ============================================
 //
-// Bronze  = Level 1 - 9
-// Silver  = Level 10 - 19
-// Gold    = Level 20 - 34
-// Diamond = Level 35+
+// Bronze   = Level 1 - 9
+// Silver   = Level 10 - 19
+// Gold     = Level 20 - 34
+// Platinum = Level 35 - 49
+// Diamond  = Level 50+
 //
-// We can rebalance these later without
-// changing the UI.
+// Rough pace at ~550 XP per workout
+// (5 exercises x 4 sets):
+//
+// Silver   ~ 8 workouts    (~3 weeks at 3/week)
+// Gold     ~ 35 workouts   (~3 months)
+// Platinum ~ 110 workouts  (~8-9 months)
+// Diamond  ~ 220 workouts  (~1.5 years)
 // ============================================
 
-export const RANK_THRESHOLDS = {
+export const RANK_THRESHOLDS: RankThresholds = {
   Bronze: 1,
   Silver: 10,
   Gold: 20,
-  Diamond: 35,
-} as const;
+  Platinum: 35,
+  Diamond: 50,
+};
 
 // ============================================
-// GET RANK FROM PLAYER LEVEL
+// EXERCISE RANK THRESHOLDS
+// ============================================
+//
+// Exercise levels use the same XP curve as the
+// player level, but a single exercise only earns
+// ~100-150 XP per session, so its ranks come
+// sooner:
+//
+// Silver   = Level 5   (~8 sessions)
+// Gold     = Level 10  (~35 sessions)
+// Platinum = Level 15  (~80 sessions)
+// Diamond  = Level 20  (~150 sessions)
+// ============================================
+
+export const EXERCISE_RANK_THRESHOLDS: RankThresholds = {
+  Bronze: 1,
+  Silver: 5,
+  Gold: 10,
+  Platinum: 15,
+  Diamond: 20,
+};
+
+function toSafeLevel(level: number) {
+  return Math.max(1, Math.floor(Number(level) || 1));
+}
+
+// ============================================
+// GET RANK FROM LEVEL
 // ============================================
 
 export function getRankFromLevel(
-  level: number
+  level: number,
+  thresholds: RankThresholds = RANK_THRESHOLDS
 ): PlayerRank {
-  const safeLevel =
-    Math.max(
-      1,
-      Math.floor(
-        Number(level) || 1
-      )
-    );
+  const safeLevel = toSafeLevel(level);
 
-  if (
-    safeLevel >=
-    RANK_THRESHOLDS.Diamond
-  ) {
-    return {
-      name: 'Diamond',
+  let index = 0;
 
-      minimumLevel:
-        RANK_THRESHOLDS.Diamond,
+  RANK_ORDER.forEach((name, i) => {
+    if (safeLevel >= thresholds[name]) {
+      index = i;
+    }
+  });
 
-      nextRank: null,
-
-      nextRankLevel: null,
-    };
-  }
-
-  if (
-    safeLevel >=
-    RANK_THRESHOLDS.Gold
-  ) {
-    return {
-      name: 'Gold',
-
-      minimumLevel:
-        RANK_THRESHOLDS.Gold,
-
-      nextRank: 'Diamond',
-
-      nextRankLevel:
-        RANK_THRESHOLDS.Diamond,
-    };
-  }
-
-  if (
-    safeLevel >=
-    RANK_THRESHOLDS.Silver
-  ) {
-    return {
-      name: 'Silver',
-
-      minimumLevel:
-        RANK_THRESHOLDS.Silver,
-
-      nextRank: 'Gold',
-
-      nextRankLevel:
-        RANK_THRESHOLDS.Gold,
-    };
-  }
+  const name = RANK_ORDER[index];
+  const nextRank = RANK_ORDER[index + 1] ?? null;
 
   return {
-    name: 'Bronze',
+    name,
 
-    minimumLevel:
-      RANK_THRESHOLDS.Bronze,
+    minimumLevel: thresholds[name],
 
-    nextRank: 'Silver',
+    nextRank,
 
-    nextRankLevel:
-      RANK_THRESHOLDS.Silver,
+    nextRankLevel: nextRank ? thresholds[nextRank] : null,
   };
+}
+
+export function getExerciseRankFromLevel(level: number): PlayerRank {
+  return getRankFromLevel(level, EXERCISE_RANK_THRESHOLDS);
 }
 
 // ============================================
@@ -121,35 +125,21 @@ export function getRankFromLevel(
 // ============================================
 
 export function getRankProgress(
-  level: number
+  level: number,
+  thresholds: RankThresholds = RANK_THRESHOLDS
 ) {
-  const safeLevel =
-    Math.max(
-      1,
-      Math.floor(
-        Number(level) || 1
-      )
-    );
+  const safeLevel = toSafeLevel(level);
 
-  const rank =
-    getRankFromLevel(
-      safeLevel
-    );
+  const rank = getRankFromLevel(safeLevel, thresholds);
 
-  /*
-    Diamond is currently our
-    highest rank.
-  */
-  if (
-    rank.nextRankLevel ===
-    null
-  ) {
+  const levelsIntoRank = safeLevel - rank.minimumLevel;
+
+  // Diamond is the highest rank.
+  if (rank.nextRankLevel === null) {
     return {
       rank,
 
-      levelsIntoRank:
-        safeLevel -
-        rank.minimumLevel,
+      levelsIntoRank,
 
       levelsNeeded: 0,
 
@@ -157,19 +147,9 @@ export function getRankProgress(
     };
   }
 
-  const levelsIntoRank =
-    safeLevel -
-    rank.minimumLevel;
+  const levelsNeeded = rank.nextRankLevel - rank.minimumLevel;
 
-  const levelsNeeded =
-    rank.nextRankLevel -
-    rank.minimumLevel;
-
-  const progress =
-    levelsNeeded > 0
-      ? levelsIntoRank /
-        levelsNeeded
-      : 0;
+  const progress = levelsNeeded > 0 ? levelsIntoRank / levelsNeeded : 0;
 
   return {
     rank,
@@ -178,13 +158,6 @@ export function getRankProgress(
 
     levelsNeeded,
 
-    progress:
-      Math.min(
-        1,
-        Math.max(
-          0,
-          progress
-        )
-      ),
+    progress: Math.min(1, Math.max(0, progress)),
   };
 }

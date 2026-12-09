@@ -17,12 +17,12 @@ import { Stack, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import {
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 
 // ==================================================
 // WORKOUT EXERCISES
@@ -342,7 +342,7 @@ export default function PlansScreen() {
     } else if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/(tabs)');
+      router.replace('/(tabs)/workout');
     }
   }
 
@@ -436,7 +436,7 @@ export default function PlansScreen() {
           headerShadowVisible: false,
 
           headerLeft: () => (
-            <Pressable
+            <PressableButton
               disabled={busy}
               onPress={goBack}
               accessibilityRole="button"
@@ -455,7 +455,7 @@ export default function PlansScreen() {
               <Text style={styles.backText}>
                 Back
               </Text>
-            </Pressable>
+            </PressableButton>
           ),
         }}
       />
@@ -488,7 +488,7 @@ export default function PlansScreen() {
             </View>
 
             {plans.map((p, i) => (
-              <Pressable
+              <PressableButton
                 key={p.name}
                 style={styles.planCard}
                 onPress={() => {
@@ -540,7 +540,7 @@ export default function PlansScreen() {
                   ))}
                 </View>
                 {!loadingProgress && !progressError && <Text style={styles.greenText}>{completedCount(p)} of {trainingCount(p)} workouts completed this week</Text>}
-              </Pressable>
+              </PressableButton>
             ))}
           </>
 
@@ -588,7 +588,7 @@ export default function PlansScreen() {
                 const completed = isCompleted(plan, i);
 
                 return (
-                  <Pressable
+                  <PressableButton
                     key={i}
                     disabled={busy}
                     onPress={() => {
@@ -632,7 +632,7 @@ export default function PlansScreen() {
                       {d.name}
                     </Text>
                     {completed && <Text style={[styles.greenText, isSelected && styles.selectedText]}>Done</Text>}
-                  </Pressable>
+                  </PressableButton>
                 );
               })}
             </ScrollView>
@@ -736,7 +736,7 @@ export default function PlansScreen() {
             {/* Start Workout Button */}
 
             {active ? (
-              <Pressable
+              <PressableButton
                 style={styles.startButton}
                 onPress={() =>
                   router.replace('/(tabs)/workout')
@@ -751,10 +751,10 @@ export default function PlansScreen() {
                 <Text style={styles.startButtonText}>
                   RESUME WORKOUT
                 </Text>
-              </Pressable>
+              </PressableButton>
 
             ) : workout && workout.moves.length > 0 ? (
-              <Pressable
+              <PressableButton
                 disabled={busy}
                 style={[
                   styles.startButton,
@@ -773,7 +773,7 @@ export default function PlansScreen() {
                     ? 'LOADING WORKOUT...'
                     : isCompleted(plan, selectedDay) ? 'REPEAT WORKOUT' : 'START WORKOUT'}
                 </Text>
-              </Pressable>
+              </PressableButton>
             ) : null}
           </>
         )}

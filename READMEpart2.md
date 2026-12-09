@@ -7,6 +7,7 @@ npx.cmd expo install @react-native-async-storage/async-storage
 
 To start expo:
 npx.cmd expo start -c
+npx.cmd expo start --tunnel ngrok -c
 
 To open web:
 w

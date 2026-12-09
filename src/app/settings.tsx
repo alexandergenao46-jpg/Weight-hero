@@ -1,3 +1,4 @@
+import { Action, Panel, Label } from '@/components/ui/Dashboard';
 import { useAppStyles } from '@/hooks/use-app-styles';
 import { usePreferences, type WeightUnit, type AppTheme } from '@/contexts/PreferencesContext';
 import { useActiveWorkout } from '@/contexts/ActiveWorkoutContext';
@@ -6,13 +7,26 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
+import {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  getNotificationSettings,
+  notificationsSupported,
+  updateNotificationSettings,
+  type NotificationSettings,
+} from '@/services/notificationService';
+
+function formatReminderTime(hour: number, minute: number) {
+  const suffix = hour >= 12 ? 'PM' : 'AM';
+  const displayHour = hour % 12 === 0 ? 12 : hour % 12;
+  return `${displayHour}:${String(minute).padStart(2, '0')} ${suffix}`;
+}
 
 
 export default function SettingsScreen() {
@@ -20,6 +34,16 @@ export default function SettingsScreen() {
   const [email, setEmail] = useState('');
   const { unit, theme, savePreferences } = usePreferences();
   const { active } = useActiveWorkout();
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+  async function logout() {
+    if (active || loggingOut) return;
+    setLoggingOut(true); setLogoutError('');
+    try { const { error } = await supabase.auth.signOut(); if (error) throw error; router.replace('/login'); }
+    catch (e) { setLogoutError((e as {message?: string})?.message || 'Could not log out.'); }
+    finally { setLoggingOut(false); }
+  }
   const [savingPreference, setSavingPreference] = useState(false);
   const [preferenceError, setPreferenceError] = useState('');
 
@@ -37,6 +61,56 @@ export default function SettingsScreen() {
   const [passwordSuccess, setPasswordSuccess] = useState('');
 
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
+
+  const [notifications, setNotifications] = useState<NotificationSettings>(DEFAULT_NOTIFICATION_SETTINGS);
+  const [savingNotifications, setSavingNotifications] = useState(false);
+  const [notificationError, setNotificationError] = useState('');
+
+  useEffect(() => {
+    void getNotificationSettings().then(setNotifications);
+  }, []);
+
+  const changeNotifications = async (changes: Partial<NotificationSettings>) => {
+    if (savingNotifications) return;
+    const next = { ...notifications, ...changes };
+    setNotifications(next);
+    setSavingNotifications(true);
+    setNotificationError('');
+    try {
+      const granted = await updateNotificationSettings(next);
+      if (!granted) {
+        setNotificationError('Notifications are turned off for Weight Hero. Turn them on in your phone settings, then try again.');
+        setNotifications(await getNotificationSettings());
+      }
+    } catch (error) {
+      setNotificationError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setSavingNotifications(false);
+    }
+  };
+
+  // Moves the reminder by whole hours or 15-minute steps, wrapping around the day.
+  const shiftReminder = (minutes: number) => {
+    const total = (notifications.reminderHour * 60 + notifications.reminderMinute + minutes + 1440) % 1440;
+    void changeNotifications({ reminderHour: Math.floor(total / 60), reminderMinute: total % 60 });
+  };
+
+  const renderToggle = (value: boolean, onChange: (next: boolean) => void) => (
+    <View style={styles.unitRow}>
+      {[true, false].map(option => (
+        <PressableButton
+          key={String(option)}
+          disabled={savingNotifications}
+          onPress={() => onChange(option)}
+          style={[styles.unitButton, value === option && styles.unitButtonActive, value === option && theme === 'light' && { backgroundColor: '#426B0B' }]}
+        >
+          <Text style={[styles.unitText, value === option && styles.unitTextActive, value === option && theme === 'light' && { color: '#FFFFFF' }]}>
+            {option ? 'On' : 'Off'}
+          </Text>
+        </PressableButton>
+      ))}
+    </View>
+  );
 
   useEffect(() => {
     const loadUser = async () => {
@@ -138,9 +212,9 @@ export default function SettingsScreen() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Pressable onPress={() => router.replace('/(tabs)/Profile')}>
+      <PressableButton onPress={() => router.replace('/(tabs)/Profile')}>
         <Text style={styles.back}>← Back</Text>
-      </Pressable>
+      </PressableButton>
 
       <Text style={styles.title}>Settings</Text>
 
@@ -174,7 +248,7 @@ export default function SettingsScreen() {
           <Text style={styles.successText}>{usernameSuccess}</Text>
         ) : null}
 
-        <Pressable
+        <PressableButton
           onPress={handleSaveUsername}
           disabled={savingUsername}
           style={[
@@ -185,7 +259,7 @@ export default function SettingsScreen() {
           <Text style={styles.saveButtonText}>
             {savingUsername ? 'SAVING...' : 'SAVE USERNAME'}
           </Text>
-        </Pressable>
+        </PressableButton>
       </View>
 
       <Text style={styles.sectionLabel}>CHANGE PASSWORD</Text>
@@ -202,12 +276,12 @@ export default function SettingsScreen() {
             autoCorrect={false}
             autoComplete="new-password"
           />
-          <Pressable
+          <PressableButton
             onPress={() => setShowNew((prev) => !prev)}
             style={styles.showButton}
           >
             <Text style={styles.showText}>{showNew ? 'Hide' : 'Show'}</Text>
-          </Pressable>
+          </PressableButton>
         </View>
 
         <View style={styles.inputWrapper}>
@@ -223,14 +297,14 @@ export default function SettingsScreen() {
             onSubmitEditing={handleChangePassword}
             returnKeyType="go"
           />
-          <Pressable
+          <PressableButton
             onPress={() => setShowConfirm((prev) => !prev)}
             style={styles.showButton}
           >
             <Text style={styles.showText}>
               {showConfirm ? 'Hide' : 'Show'}
             </Text>
-          </Pressable>
+          </PressableButton>
         </View>
 
         {passwordError ? (
@@ -241,7 +315,7 @@ export default function SettingsScreen() {
           <Text style={styles.successText}>{passwordSuccess}</Text>
         ) : null}
 
-        <Pressable
+        <PressableButton
           onPress={handleChangePassword}
           disabled={savingPassword}
           style={[
@@ -252,7 +326,7 @@ export default function SettingsScreen() {
           <Text style={styles.saveButtonText}>
             {savingPassword ? 'SAVING...' : 'UPDATE PASSWORD'}
           </Text>
-        </Pressable>
+        </PressableButton>
       </View>
 
       <Text style={styles.sectionLabel}>PREFERENCES</Text>
@@ -260,7 +334,7 @@ export default function SettingsScreen() {
         <Text style={styles.cardLabel}>Weight units</Text>
         <View style={styles.unitRow}>
           {(['lbs', 'kg'] as WeightUnit[]).map((option) => (
-            <Pressable
+            <PressableButton
               key={option}
               disabled={active || savingPreference}
               onPress={() => chooseUnit(option)}
@@ -279,7 +353,7 @@ export default function SettingsScreen() {
               >
                 {option}
               </Text>
-            </Pressable>
+            </PressableButton>
           ))}
         </View>
       </View>
@@ -289,14 +363,63 @@ export default function SettingsScreen() {
         <Text style={styles.cardLabel}>Appearance</Text>
         <View style={styles.unitRow}>
           {(['light', 'dark'] as AppTheme[]).map(option => (
-            <Pressable key={option} disabled={savingPreference} onPress={() => changePreference({ app_theme: option })}
+            <PressableButton key={option} disabled={savingPreference} onPress={() => changePreference({ app_theme: option })}
               style={[styles.unitButton, theme === option && styles.unitButtonActive, theme === option && theme === 'light' && { backgroundColor: '#426B0B' }]}>
               <Text style={[styles.unitText, theme === option && styles.unitTextActive, theme === option && theme === 'light' && { color: '#FFFFFF' }]}>{option === 'light' ? 'Light' : 'Dark'}</Text>
-            </Pressable>
+            </PressableButton>
           ))}
         </View>
         {preferenceError ? <Text style={styles.errorText}>{preferenceError}</Text> : null}
       </View>
+      <Text style={styles.sectionLabel}>NOTIFICATIONS</Text>
+      {notificationsSupported ? (
+        <View style={styles.card}>
+          <Text style={styles.cardLabel}>Daily workout reminder</Text>
+          {renderToggle(notifications.reminderEnabled, next => changeNotifications({ reminderEnabled: next }))}
+
+          {notifications.reminderEnabled ? (
+            <View style={styles.timeRow}>
+              <PressableButton disabled={savingNotifications} onPress={() => shiftReminder(-60)} style={styles.timeButton}>
+                <Text style={styles.timeButtonText}>−1h</Text>
+              </PressableButton>
+              <PressableButton disabled={savingNotifications} onPress={() => shiftReminder(-15)} style={styles.timeButton}>
+                <Text style={styles.timeButtonText}>−15</Text>
+              </PressableButton>
+              <Text style={styles.timeText}>
+                {formatReminderTime(notifications.reminderHour, notifications.reminderMinute)}
+              </Text>
+              <PressableButton disabled={savingNotifications} onPress={() => shiftReminder(15)} style={styles.timeButton}>
+                <Text style={styles.timeButtonText}>+15</Text>
+              </PressableButton>
+              <PressableButton disabled={savingNotifications} onPress={() => shiftReminder(60)} style={styles.timeButton}>
+                <Text style={styles.timeButtonText}>+1h</Text>
+              </PressableButton>
+            </View>
+          ) : null}
+
+          <Text style={[styles.cardLabel, styles.notificationLabel]}>Streak about to break</Text>
+          {renderToggle(notifications.streakEnabled, next => changeNotifications({ streakEnabled: next }))}
+
+          <Text style={[styles.cardLabel, styles.notificationLabel]}>Rank up and level up</Text>
+          {renderToggle(notifications.progressEnabled, next => changeNotifications({ progressEnabled: next }))}
+
+          {notificationError ? <Text style={[styles.errorText, styles.notificationLabel]}>{notificationError}</Text> : null}
+        </View>
+      ) : (
+        <View style={styles.card}>
+          <Text style={styles.cardLabel}>Notifications are available in the phone app.</Text>
+        </View>
+      )}
+
+      <Text style={styles.sectionLabel}>ACCOUNT</Text>
+      <Panel>
+        {active ? <Label>Finish your active workout before signing out.</Label> : confirmLogout ? <>
+          <Label>Are you sure you want to log out?</Label>
+          <Action label={loggingOut ? 'Logging out…' : 'Confirm logout'} disabled={loggingOut} onPress={() => void logout()}/>
+          <Action label="Cancel" secondary disabled={loggingOut} onPress={() => setConfirmLogout(false)}/>
+        </> : <Action label="Log out" secondary onPress={() => setConfirmLogout(true)}/>}
+        {logoutError ? <Label>{logoutError}</Label> : null}
+      </Panel>
       <Text style={styles.sectionLabel}>ABOUT</Text>
       <View style={styles.card}>
         <Text style={styles.cardLabel}>App version</Text>
@@ -426,5 +549,33 @@ const baseStyles = StyleSheet.create({
   },
   unitTextActive: {
     color: '#FFFFFF',
+  },
+  notificationLabel: {
+    marginTop: 16,
+  },
+  timeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    marginTop: 12,
+  },
+  timeButton: {
+    backgroundColor: '#1E293B',
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+  },
+  timeButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  timeText: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#1E293B',
   },
 });

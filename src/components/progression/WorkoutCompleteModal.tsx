@@ -1,4 +1,11 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import PressableButton from '@/components/ui/PressableButton';
 import { useState } from 'react';
 import BubbleBurst from '@/components/effects/BubbleBurst';
 import RankBadge from '@/components/progression/RankBadge';
@@ -28,7 +35,7 @@ export default function WorkoutCompleteModal({ result, onContinue }: {result: Sa
             </View>)}
           </> : <Text style={styles.text}>Workout saved. Progression could not be fully updated. Check Stats before retrying anything.</Text>}
         </ScrollView>
-        <Pressable style={styles.button} onPress={onContinue}><Text style={styles.buttonText}>CONTINUE</Text></Pressable>
+        <PressableButton style={styles.button} onPress={onContinue}><Text style={styles.buttonText}>CONTINUE</Text></PressableButton>
       </View>
       <BubbleBurst playing={playing} onDone={() => setPlaying(false)} />
     </View>

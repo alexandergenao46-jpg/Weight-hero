@@ -1,3 +1,4 @@
+import { configureNotifications, refreshStreakWarning } from '@/services/notificationService';
 import { PreferencesProvider } from '@/contexts/PreferencesContext';
 import { useEffect, useState } from 'react';
 
@@ -78,6 +79,17 @@ export default function RootLayout() {
       subscription.unsubscribe();
     };
   }, []);
+
+  // Set up notifications and keep the streak warning up to date.
+  const userId = session?.user.id;
+
+  useEffect(() => {
+    configureNotifications();
+
+    if (userId) {
+      void refreshStreakWarning(userId);
+    }
+  }, [userId]);
 
   useEffect(() => {
     if (loading) {

@@ -34,9 +34,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { handleWorkoutSavedNotifications } from '@/services/notificationService';
+import PressableButton from '@/components/ui/PressableButton';
 
 export default function WorkoutSessionView() {
   const styles = useAppStyles(baseStyles);
@@ -388,6 +389,8 @@ export default function WorkoutSessionView() {
         */
 
         setResult(result);
+
+        void handleWorkoutSavedNotifications(result);
       } catch (error) {
         console.error(
           'Finish workout error:',
@@ -509,7 +512,7 @@ export default function WorkoutSessionView() {
           )
         )}
 
-        <TouchableOpacity
+        <PressableButton
           style={
             styles.addExerciseButton
           }
@@ -526,7 +529,7 @@ export default function WorkoutSessionView() {
           >
             + Add Exercise
           </Text>
-        </TouchableOpacity>
+        </PressableButton>
 
         {finishError ? (
           <Text

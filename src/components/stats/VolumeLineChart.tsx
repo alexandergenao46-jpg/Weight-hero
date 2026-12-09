@@ -1,528 +1,764 @@
-import { useAppStyles } from '@/hooks/use-app-styles';
-import { usePreferences, displayWeight } from '@/contexts/PreferencesContext';
+
+import { useDashboard } from '@/components/ui/Dashboard';
+
+import {
+  displayWeight,
+  usePreferences,
+} from '@/contexts/PreferencesContext';
+
 import type {
-    ProgressPoint,
+  ProgressPoint,
 } from '@/types/workoutHistory';
 
 import {
-    formatVolume,
-    getShortDate,
+  formatVolume,
+  getShortDate,
 } from '@/utils/workoutStats';
 
 import {
-    ScrollView,
-    StyleSheet,
-    Text,
-    useWindowDimensions,
-    View,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
 } from 'react-native';
 
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
+
 type Props = {
-  data:
-    ProgressPoint[];
+  data: ProgressPoint[];
 };
 
 export default function VolumeLineChart({
   data,
 }: Props) {
-  const styles = useAppStyles(baseStyles);
+  const { colors, contentWidth } = useDashboard();
   const { unit } = usePreferences();
-  const formatDisplayVolume = (value: number) => formatVolume(displayWeight(value, unit));
-  const {
-    width:
-      screenWidth,
-  } =
+
+  const { width: screenWidth } =
     useWindowDimensions();
 
-  const canvasHeight =
-    190;
+  const [measuredWidth, setMeasuredWidth] =
+    useState(0);
 
-  const topPadding =
-    25;
+  // ============================================
+  // VOLUME FORMATTING
+  // ============================================
 
-  const bottomPadding =
-    35;
+  const formatDisplayVolume = (value: number) =>
+    formatVolume(displayWeight(value, unit));
+
+  const totalVolume = data.reduce(
+    (total, point) => total + point.volume,
+    0
+  );
+
+  const rawMaxVolume =
+    data.length > 0
+      ? Math.max(
+          ...data.map(point => point.volume)
+        )
+      : 0;
+
+  const maxVolume = Math.max(
+    rawMaxVolume,
+    1
+  );
+
+  // ============================================
+  // GRAPH DIMENSIONS
+  // ============================================
+
+  const canvasHeight = 210;
+
+  const topPadding = 28;
+  const bottomPadding = 36;
 
   const usableHeight =
     canvasHeight -
     topPadding -
     bottomPadding;
 
-  const rawMaxVolume =
-    data.length > 0
-      ? Math.max(
-          ...data.map(
-            (point) =>
-              point.volume
-          )
-        )
-      : 0;
-
-  const maxVolume =
-    Math.max(
-      rawMaxVolume,
-      1
-    );
+  const estimatedWidth = Math.max(
+    100,
+    Math.min(
+      screenWidth * 0.94,
+      contentWidth
+    ) - 82
+  );
 
   const availableWidth =
-    Math.max(
-      screenWidth - 130,
-      300
-    );
+    measuredWidth > 0
+      ? measuredWidth
+      : estimatedWidth;
 
-  const graphWidth =
-    data.length <= 7
-      ? availableWidth
-      : Math.max(
-          availableWidth,
+  const edgePadding = 28;
 
-          30 +
-            (data.length -
-              1) *
-              55
-        );
+  const graphWidth = Math.max(
+    availableWidth,
+    edgePadding * 2 +
+      Math.max(data.length - 1, 0) * 42
+  );
 
   const spacing =
     data.length > 1
-      ? (graphWidth -
-          30) /
-        (data.length -
-          1)
+      ? (graphWidth - edgePadding * 2) /
+        (data.length - 1)
       : 0;
 
-  const points =
-    data.map(
-      (
-        point,
-        index
-      ) => {
-        const x =
-          data.length === 1
-            ? graphWidth /
-              2
-            : 15 +
-              index *
-                spacing;
+  // ============================================
+  // GRAPH POINTS
+  // ============================================
 
-        const percentage =
-          point.volume /
-          maxVolume;
+  const points = data.map(
+    (point, index) => {
+      const x =
+        data.length === 1
+          ? graphWidth / 2
+          : edgePadding +
+            index * spacing;
 
-        const y =
-          topPadding +
-          usableHeight *
-            (1 -
-              percentage);
+      const percentage =
+        point.volume / maxVolume;
 
-        return {
-          ...point,
-          x,
-          y,
-        };
-      }
-    );
+      const y =
+        topPadding +
+        usableHeight *
+          (1 - percentage);
+
+      return {
+        ...point,
+        x,
+        y,
+      };
+    }
+  );
+
+  const gridLevels = [
+    1,
+    0.75,
+    0.5,
+    0.25,
+    0,
+  ];
+
+  const labelInterval = Math.max(
+    1,
+    Math.ceil(65 / Math.max(spacing, 1))
+  );
+
+  // ============================================
+  // CHART
+  // ============================================
 
   return (
     <View
-      style={
-        styles.chartCard
-      }
+      style={[
+        styles.chartCard,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+        },
+      ]}
     >
-      <Text
-        style={
-          styles.chartTitle
-        }
-      >
-        Overall Volume
-      </Text>
+      {/* Chart header */}
 
-      <Text
-        style={
-          styles.chartSubtitle
-        }
-      >
-        Total weight × reps per day ({unit})
-      </Text>
-
-      <View
-        style={
-          styles.chartBody
-        }
-      >
+      <View style={styles.header}>
         <View
-          style={
-            styles.yAxis
-          }
+          style={[
+            styles.iconContainer,
+            {
+              backgroundColor: colors.inner,
+            },
+          ]}
         >
-          <Text
-            style={
-              styles.axisText
-            }
-          >
-            {formatDisplayVolume(
-              rawMaxVolume
-            )}
-          </Text>
-
-          <Text
-            style={
-              styles.axisText
-            }
-          >
-            {formatDisplayVolume(
-              Math.round(
-                rawMaxVolume /
-                  2
-              )
-            )}
-          </Text>
-
-          <Text
-            style={
-              styles.axisText
-            }
-          >
-            0
-          </Text>
+          <Ionicons
+            name="trending-up-outline"
+            size={23}
+            color={colors.accent}
+          />
         </View>
 
-        <ScrollView
-          horizontal
+        <View style={styles.headerText}>
+          <Text
+            style={[
+              styles.chartTitle,
+              { color: colors.text },
+            ]}
+          >
+            Workout Volume
+          </Text>
 
-          showsHorizontalScrollIndicator={
-            false
-          }
+          <Text
+            style={[
+              styles.chartSubtitle,
+              { color: colors.muted },
+            ]}
+          >
+            Total weight × reps per day
+          </Text>
+        </View>
+      </View>
+
+      {/* Total volume */}
+
+      <View style={styles.volumeSection}>
+        <Text
+          style={[
+            styles.volumeLabel,
+            { color: colors.muted },
+          ]}
         >
+          Total volume
+        </Text>
+
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.65}
+          style={[
+            styles.totalVolume,
+            { color: colors.accent },
+          ]}
+        >
+          {displayWeight(
+            totalVolume,
+            unit
+          ).toLocaleString()}{' '}
+          {unit}
+        </Text>
+      </View>
+
+      {/* Divider */}
+
+      <View
+        style={[
+          styles.divider,
+          {
+            backgroundColor: colors.border,
+          },
+        ]}
+      />
+
+      {data.length === 0 ? (
+        <View style={styles.emptyState}>
+          <Ionicons
+            name="stats-chart-outline"
+            size={32}
+            color={colors.muted}
+          />
+
+          <Text
+            style={[
+              styles.emptyTitle,
+              { color: colors.text },
+            ]}
+          >
+            No workout data yet
+          </Text>
+
+          <Text
+            style={[
+              styles.emptyText,
+              { color: colors.muted },
+            ]}
+          >
+            Complete a workout to start
+            tracking your lifting volume.
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.chartBody}>
+          {/* Y-axis */}
+
           <View
-            style={{
-              width:
-                graphWidth,
+            style={[
+              styles.yAxis,
+              {
+                height: canvasHeight,
+              },
+            ]}
+          >
+            {gridLevels.map(level => (
+              <Text
+                key={level}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[
+                  styles.axisText,
+                  {
+                    color: colors.muted,
 
-              height:
-                canvasHeight,
+                    top:
+                      topPadding +
+                      usableHeight *
+                        (1 - level) -
+                      7,
+                  },
+                ]}
+              >
+                {formatDisplayVolume(
+                  Math.round(
+                    maxVolume * level
+                  )
+                )}
+              </Text>
+            ))}
+          </View>
 
-              position:
-                'relative',
+          {/* Horizontally scrollable graph */}
+
+          <View
+            style={styles.graphContainer}
+            onLayout={event => {
+              const width =
+                event.nativeEvent.layout.width;
+
+              setMeasuredWidth(width);
             }}
           >
-            <View
-              style={[
-                styles.gridLine,
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              nestedScrollEnabled
+            >
+              <View
+                style={{
+                  width: graphWidth,
+                  height: canvasHeight,
+                  position: 'relative',
+                }}
+              >
+                {/* Grid lines */}
 
-                {
-                  top:
-                    topPadding,
-                },
-              ]}
-            />
-
-            <View
-              style={[
-                styles.gridLine,
-
-                {
-                  top:
-                    topPadding +
-                    usableHeight /
-                      2,
-                },
-              ]}
-            />
-
-            <View
-              style={[
-                styles.gridLine,
-
-                {
-                  top:
-                    topPadding +
-                    usableHeight,
-                },
-              ]}
-            />
-
-            {points
-              .slice(
-                0,
-                -1
-              )
-              .map(
-                (
-                  point,
-                  index
-                ) => {
-                  const next =
-                    points[
-                      index +
-                        1
-                    ];
-
-                  const dx =
-                    next.x -
-                    point.x;
-
-                  const dy =
-                    next.y -
-                    point.y;
-
-                  const length =
-                    Math.sqrt(
-                      dx * dx +
-                        dy * dy
-                    );
-
-                  const angle =
-                    Math.atan2(
-                      dy,
-                      dx
-                    ) *
-                    (180 /
-                      Math.PI);
-
-                  const left =
-                    (point.x +
-                      next.x) /
-                      2 -
-                    length /
-                      2;
-
-                  const top =
-                    (point.y +
-                      next.y) /
-                      2 -
-                    1.5;
-
-                  return (
-                    <View
-                      key={`line-${point.date}`}
-                      style={[
-                        styles.lineSegment,
-
-                        {
-                          width:
-                            length,
-
-                          left,
-
-                          top,
-
-                          transform:
-                            [
-                              {
-                                rotate: `${angle}deg`,
-                              },
-                            ],
-                        },
-                      ]}
-                    />
-                  );
-                }
-              )}
-
-            {points.map(
-              (point) => (
-                <View
-                  key={
-                    point.date
-                  }
-                >
+                {gridLevels.map(level => (
                   <View
+                    key={`grid-${level}`}
                     style={[
-                      styles.point,
-
+                      styles.gridLine,
                       {
-                        left:
-                          point.x -
-                          6,
+                        borderColor:
+                          colors.border,
 
                         top:
-                          point.y -
-                          6,
+                          topPadding +
+                          usableHeight *
+                            (1 - level),
                       },
                     ]}
                   />
+                ))}
 
-                  {point.volume >
-                    0 &&
-                  data.length <=
-                    10 ? (
-                    <Text
-                      style={[
-                        styles.pointValue,
+                {/* Connecting lines */}
 
-                        {
-                          left:
-                            point.x -
-                            30,
+                {points
+                  .slice(0, -1)
+                  .map((point, index) => {
+                    const next =
+                      points[index + 1];
 
-                          top:
-                            Math.max(
-                              0,
+                    const dx =
+                      next.x - point.x;
 
-                              point.y -
-                                25
-                            ),
-                        },
-                      ]}
+                    const dy =
+                      next.y - point.y;
+
+                    const length = Math.sqrt(
+                      dx * dx + dy * dy
+                    );
+
+                    const angle =
+                      Math.atan2(dy, dx) *
+                      (180 / Math.PI);
+
+                    const left =
+                      (point.x + next.x) /
+                        2 -
+                      length / 2;
+
+                    const top =
+                      (point.y + next.y) /
+                        2 -
+                      1.5;
+
+                    return (
+                      <View
+                        key={`line-${index}`}
+                        style={[
+                          styles.lineSegment,
+                          {
+                            backgroundColor:
+                              colors.accent,
+
+                            width: length,
+
+                            left,
+                            top,
+
+                            transform: [
+                              {
+                                rotate:
+                                  `${angle}deg`,
+                              },
+                            ],
+                          },
+                        ]}
+                      />
+                    );
+                  })}
+
+                {/* Graph points and dates */}
+
+                {points.map(
+                  (point, index) => (
+                    <View
+                      key={`${point.date}-${index}`}
+                      style={
+                        StyleSheet.absoluteFill
+                      }
+                      pointerEvents="none"
                     >
-                      {formatDisplayVolume(
-                        point.volume
+                      <View
+                        style={[
+                          styles.point,
+                          {
+                            backgroundColor:
+                              colors.accent,
+
+                            borderColor:
+                              colors.surface,
+
+                            left: point.x - 5,
+                            top: point.y - 5,
+                          },
+                        ]}
+                      />
+
+                      {/* Individual point value */}
+
+                      {point.volume > 0 &&
+                        data.length <= 10 &&
+                        (
+                          index %
+                            labelInterval ===
+                            0 ||
+                          index ===
+                            points.length - 1
+                        ) && (
+                          <Text
+                            style={[
+                              styles.pointValue,
+                              {
+                                color:
+                                  colors.text,
+
+                                left:
+                                  point.x - 28,
+
+                                top: Math.max(
+                                  0,
+                                  point.y - 23
+                                ),
+                              },
+                            ]}
+                          >
+                            {formatDisplayVolume(
+                              point.volume
+                            )}
+                          </Text>
+                        )}
+
+                      {/* Date label */}
+
+                      {(
+                        data.length === 1 ||
+                        index %
+                          labelInterval ===
+                          0 ||
+                        index ===
+                          points.length - 1
+                      ) && (
+                        <Text
+                          style={[
+                            styles.dateLabel,
+                            {
+                              color:
+                                colors.muted,
+
+                              left:
+                                point.x - 27,
+
+                              top:
+                                canvasHeight -
+                                24,
+                            },
+                          ]}
+                        >
+                          {getShortDate(
+                            point.date
+                          )}
+                        </Text>
                       )}
-                    </Text>
-                  ) : null}
-
-                  <Text
-                    style={[
-                      styles.dateLabel,
-
-                      {
-                        left:
-                          point.x -
-                          25,
-
-                        top:
-                          canvasHeight -
-                          23,
-                      },
-                    ]}
-                  >
-                    {getShortDate(
-                      point.date
-                    )}
-                  </Text>
-                </View>
-              )
-            )}
+                    </View>
+                  )
+                )}
+              </View>
+            </ScrollView>
           </View>
-        </ScrollView>
-      </View>
+        </View>
+      )}
+
+      {/* Graph footer */}
+
+      {data.length > 0 && (
+        <View style={styles.footer}>
+          <View
+            style={[
+              styles.legendDot,
+              {
+                backgroundColor:
+                  colors.accent,
+              },
+            ]}
+          />
+
+          <Text
+            style={[
+              styles.footerText,
+              { color: colors.muted },
+            ]}
+          >
+            Daily lifting volume ({unit})
+          </Text>
+
+          {graphWidth > availableWidth && (
+            <View style={styles.scrollHint}>
+              <Ionicons
+                name="swap-horizontal-outline"
+                size={14}
+                color={colors.muted}
+              />
+
+              <Text
+                style={[
+                  styles.footerText,
+                  { color: colors.muted },
+                ]}
+              >
+                Swipe
+              </Text>
+            </View>
+          )}
+        </View>
+      )}
     </View>
   );
 }
 
-const baseStyles =
-  StyleSheet.create({
-    chartCard: {
-      backgroundColor:
-        '#1E293B',
+// ============================================
+// STYLES
+// ============================================
 
-      borderRadius: 14,
+const styles = StyleSheet.create({
+  chartCard: {
+    backgroundColor: '#1B2835',
 
-      padding: 16,
+    borderWidth: 1,
+    borderColor: '#334456',
+    borderRadius: 18,
 
-      marginBottom: 30,
-    },
+    padding: 14,
+    gap: 12,
 
-    chartTitle: {
-      color: '#FFFFFF',
+    marginBottom: 8,
+  },
 
-      fontSize: 21,
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
 
-      fontWeight: '900',
-    },
+    gap: 10,
+  },
 
-    chartSubtitle: {
-      color: '#9CA3AF',
+  iconContainer: {
+    width: 42,
+    height: 42,
 
-      fontSize: 12,
+    borderRadius: 12,
 
-      marginTop: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
-      marginBottom: 15,
-    },
+  headerText: {
+    flex: 1,
+    minWidth: 0,
 
-    chartBody: {
-      flexDirection: 'row',
-    },
+    gap: 3,
+  },
 
-    yAxis: {
-      width: 50,
+  chartTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+  },
 
-      height: 155,
+  chartSubtitle: {
+    fontSize: 12,
+    fontWeight: '400',
+  },
 
-      justifyContent:
-        'space-between',
+  volumeSection: {
+    gap: 4,
 
-      paddingTop: 15,
+    paddingTop: 4,
+  },
 
-      paddingBottom: 7,
-    },
+  volumeLabel: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
 
-    axisText: {
-      color: '#9CA3AF',
+  totalVolume: {
+    fontSize: 28,
+    fontWeight: '800',
 
-      fontSize: 10,
+    fontVariant: ['tabular-nums'],
+  },
 
-      textAlign: 'right',
+  divider: {
+    height: 1,
+    width: '100%',
+  },
 
-      paddingRight: 6,
-    },
+  chartBody: {
+    flexDirection: 'row',
 
-    gridLine: {
-      position: 'absolute',
+    alignItems: 'flex-start',
+  },
 
-      left: 0,
+  yAxis: {
+    width: 42,
 
-      right: 0,
+    position: 'relative',
+  },
 
-      height: 1,
+  axisText: {
+    position: 'absolute',
 
-      backgroundColor:
-        '#374151',
-    },
+    width: '100%',
 
-    lineSegment: {
-      position: 'absolute',
+    fontSize: 10,
 
-      height: 3,
+    textAlign: 'right',
 
-      borderRadius: 2,
+    paddingRight: 6,
+  },
 
-      backgroundColor:
-        '#BCF16E',
-    },
+  graphContainer: {
+    flex: 1,
+    minWidth: 0,
+  },
 
-    point: {
-      position: 'absolute',
+  gridLine: {
+    position: 'absolute',
 
-      width: 12,
+    left: 0,
+    right: 0,
 
-      height: 12,
+    borderTopWidth: 1,
+    borderStyle: 'dashed',
+  },
 
-      borderRadius: 6,
+  lineSegment: {
+    position: 'absolute',
 
-      backgroundColor:
-        '#BCF16E',
+    height: 3,
+    borderRadius: 2,
+  },
 
-      borderWidth: 2,
+  point: {
+    position: 'absolute',
 
-      borderColor:
-        '#FFFFFF',
-    },
+    width: 10,
+    height: 10,
 
-    pointValue: {
-      position: 'absolute',
+    borderRadius: 5,
+    borderWidth: 2,
+  },
 
-      width: 60,
+  pointValue: {
+    position: 'absolute',
 
-      color: '#FFFFFF',
+    width: 56,
 
-      fontSize: 10,
+    fontSize: 10,
+    fontWeight: '700',
 
-      fontWeight: '700',
+    textAlign: 'center',
+  },
 
-      textAlign: 'center',
-    },
+  dateLabel: {
+    position: 'absolute',
 
-    dateLabel: {
-      position: 'absolute',
+    width: 54,
 
-      width: 50,
+    fontSize: 10,
 
-      color: '#9CA3AF',
+    textAlign: 'center',
+  },
 
-      fontSize: 10,
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
 
-      textAlign: 'center',
-    },
-  });
+    gap: 6,
+  },
+
+  legendDot: {
+    width: 8,
+    height: 8,
+
+    borderRadius: 4,
+  },
+
+  footerText: {
+    fontSize: 11,
+    fontWeight: '500',
+  },
+
+  scrollHint: {
+    marginLeft: 'auto',
+
+    flexDirection: 'row',
+    alignItems: 'center',
+
+    gap: 4,
+  },
+
+  emptyState: {
+    minHeight: 150,
+
+    alignItems: 'center',
+    justifyContent: 'center',
+
+    gap: 10,
+
+    padding: 16,
+  },
+
+  emptyTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+
+    textAlign: 'center',
+  },
+
+  emptyText: {
+    fontSize: 12,
+
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+});

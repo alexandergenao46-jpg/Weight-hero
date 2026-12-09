@@ -1,166 +1,213 @@
-import { useAppStyles } from '@/hooks/use-app-styles';
-import { usePreferences, displayWeight } from '@/contexts/PreferencesContext';
+
+import { useDashboard } from '@/components/ui/Dashboard';
+
+import {
+  displayWeight,
+  usePreferences,
+} from '@/contexts/PreferencesContext';
+
 import type {
-    SummaryStats,
+  SummaryStats,
 } from '@/types/workoutHistory';
 
 import {
-    StyleSheet,
-    Text,
-    View,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 
+import { Ionicons } from '@expo/vector-icons';
+
 type Props = {
-  stats:
-    SummaryStats;
+  stats: SummaryStats;
 };
 
 export default function StatsSummary({
   stats,
 }: Props) {
-  const styles = useAppStyles(baseStyles);
+  const { colors } = useDashboard();
   const { unit } = usePreferences();
+
+  // ============================================
+  // WORKOUT STATISTICS
+  // ============================================
+
+  const statistics = [
+    {
+      label: 'Workouts',
+      value: stats.workouts,
+      icon: 'barbell-outline' as const,
+    },
+
+    {
+      label: 'Sets',
+      value: stats.sets,
+      icon: 'layers-outline' as const,
+    },
+
+    {
+      label: 'Reps',
+      value: stats.reps,
+      icon: 'repeat-outline' as const,
+    },
+
+    {
+      label: `Volume (${unit})`,
+      value: displayWeight(
+        stats.volume,
+        unit
+      ).toLocaleString(),
+      icon: 'fitness-outline' as const,
+    },
+  ];
+
+  // ============================================
+  // STATISTIC CARDS
+  // ============================================
+
   return (
-    <View
-      style={
-        styles.statsGrid
-      }
-    >
-      <View
-        style={
-          styles.statCard
-        }
-      >
-        <Text
-          style={
-            styles.statNumber
-          }
+    <View style={styles.statsGrid}>
+      {[0, 2].map(start => (
+        <View
+          key={start}
+          style={styles.statRow}
         >
-          {
-            stats.workouts
-          }
-        </Text>
+          {statistics
+            .slice(start, start + 2)
+            .map(stat => (
+              <View
+                key={stat.label}
+                style={[
+                  styles.statCard,
+                  {
+                    backgroundColor:
+                      colors.surface,
 
-        <Text
-          style={
-            styles.statLabel
-          }
-        >
-          Workouts
-        </Text>
-      </View>
+                    borderColor:
+                      colors.border,
+                  },
+                ]}
+              >
+                {/* Statistic icon */}
 
-      <View
-        style={
-          styles.statCard
-        }
-      >
-        <Text
-          style={
-            styles.statNumber
-          }
-        >
-          {stats.sets}
-        </Text>
+                <View
+                  style={[
+                    styles.iconContainer,
+                    {
+                      backgroundColor:
+                        colors.inner,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name={stat.icon}
+                    size={21}
+                    color={colors.accent}
+                  />
+                </View>
 
-        <Text
-          style={
-            styles.statLabel
-          }
-        >
-          Sets
-        </Text>
-      </View>
+                {/* Statistic label */}
 
-      <View
-        style={
-          styles.statCard
-        }
-      >
-        <Text
-          style={
-            styles.statNumber
-          }
-        >
-          {stats.reps}
-        </Text>
+                <Text
+                  style={[
+                    styles.statLabel,
+                    {
+                      color: colors.muted,
+                    },
+                  ]}
+                >
+                  {stat.label}
+                </Text>
 
-        <Text
-          style={
-            styles.statLabel
-          }
-        >
-          Reps
-        </Text>
-      </View>
+                {/* Statistic value */}
 
-      <View
-        style={
-          styles.statCard
-        }
-      >
-        <Text
-          style={
-            styles.statNumber
-          }
-        >
-          {displayWeight(stats.volume, unit).toLocaleString()}
-        </Text>
-
-        <Text
-          style={
-            styles.statLabel
-          }
-        >
-          Volume ({unit})
-        </Text>
-      </View>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.65}
+                  style={[
+                    styles.statNumber,
+                    {
+                      color: colors.accent,
+                    },
+                  ]}
+                >
+                  {stat.value}
+                </Text>
+              </View>
+            ))}
+        </View>
+      ))}
     </View>
   );
 }
 
-const baseStyles =
-  StyleSheet.create({
-    statsGrid: {
-      flexDirection: 'row',
+// ============================================
+// STYLES
+// ============================================
 
-      flexWrap: 'wrap',
+const styles = StyleSheet.create({
+  statsGrid: {
+    gap: 10,
 
-      gap: 12,
+    marginBottom: 8,
+  },
 
-      marginBottom: 28,
-    },
+  statRow: {
+    flexDirection: 'row',
 
-    statCard: {
-      flexBasis: '45%',
+    gap: 10,
+  },
 
-      flexGrow: 1,
+  statCard: {
+    flex: 1,
 
-      backgroundColor:
-        '#BCF16E',
+    minWidth: 0,
+    minHeight: 126,
 
-      borderRadius: 12,
+    backgroundColor: '#1B2835',
 
-      padding: 18,
+    borderWidth: 1,
+    borderColor: '#334456',
+    borderRadius: 14,
 
-      alignItems: 'center',
-    },
+    padding: 14,
 
-    statNumber: {
-      color: '#1E293B',
+    alignItems: 'flex-start',
+    justifyContent: 'center',
 
-      fontSize: 26,
+    gap: 6,
+  },
 
-      fontWeight: '900',
-    },
+  iconContainer: {
+    width: 36,
+    height: 36,
 
-    statLabel: {
-      color: '#333333',
+    backgroundColor: '#131E29',
 
-      fontSize: 13,
+    borderRadius: 10,
 
-      fontWeight: '700',
+    alignItems: 'center',
+    justifyContent: 'center',
 
-      marginTop: 3,
-    },
-  });
+    marginBottom: 2,
+  },
+
+  statNumber: {
+    color: '#BCF16E',
+
+    fontSize: 26,
+    fontWeight: '800',
+
+    width: '100%',
+
+    fontVariant: ['tabular-nums'],
+  },
+
+  statLabel: {
+    color: '#A0ADBC',
+
+    fontSize: 13,
+    fontWeight: '500',
+  },
+});

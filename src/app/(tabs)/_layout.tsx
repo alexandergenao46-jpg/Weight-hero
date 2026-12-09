@@ -1,71 +1,130 @@
-import { usePreferences } from '@/contexts/PreferencesContext';
 
+import { usePreferences } from '@/contexts/PreferencesContext';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+
+const tabs: {
+  name: string;
+  title: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  activeIcon: keyof typeof Ionicons.glyphMap;
+}[] = [
+  {
+    name: 'index',
+    title: 'Home',
+    icon: 'home-outline',
+    activeIcon: 'home',
+  },
+  {
+    name: 'workout',
+    title: 'Workout',
+    icon: 'barbell-outline',
+    activeIcon: 'barbell',
+  },
+  {
+    name: 'HistoryScreen',
+    title: 'Ranks',
+    icon: 'trophy-outline',
+    activeIcon: 'trophy',
+  },
+  {
+    name: 'Profile',
+    title: 'Profile',
+    icon: 'person-outline',
+    activeIcon: 'person',
+  },
+];
 
 export default function TabLayout() {
   const { theme } = usePreferences();
   const light = theme === 'light';
+
+  const colors = {
+    surface: light ? '#FFFFFF' : '#1B2835',
+    border: light ? '#D5DDE5' : '#334456',
+    muted: light ? '#475569' : '#A0ADBC',
+    accent: light ? '#426B0B' : '#BCF16E',
+  };
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
 
-        tabBarActiveTintColor: light ? '#426B0B' : '#BCF16E',
-        tabBarInactiveTintColor: light ? '#475569' : '#9CA3AF',
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.muted,
+
+        tabBarActiveBackgroundColor: 'transparent',
+        tabBarInactiveBackgroundColor: 'transparent',
+
+        tabBarHideOnKeyboard: true,
+        tabBarLabelPosition: 'below-icon',
 
         tabBarStyle: {
-          backgroundColor: light ? '#FFFFFF' : '#1E293B',
-          borderTopColor: light ? '#CBD5E1' : '#374151',
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
           borderTopWidth: 1,
-          paddingTop: 6,
+          elevation: 0,
+        },
+
+        tabBarItemStyle: {
+          paddingTop: 3,
         },
 
         tabBarLabelStyle: {
-          fontSize: 12,
+          fontSize: 11,
           fontWeight: '700',
+          marginTop: 2,
         },
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home-outline" size={size} color={typeof color === 'string' ? color : '#9CA3AF'} />
-          ),
-        }}
-      />
+      {tabs.map(tab => (
+        <Tabs.Screen
+          key={tab.name}
+          name={tab.name}
+          options={{
+            title: tab.title,
 
-      <Tabs.Screen
-        name="workout"
-        options={{
-          title: 'Workout',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="barbell-outline" size={size} color={typeof color === 'string' ? color : '#9CA3AF'} />
-          ),
-        }}
-      />
-
-      <Tabs.Screen
-        name="HistoryScreen"
-        options={{
-          title: 'Ranks',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="trophy-outline" size={size} color={typeof color === 'string' ? color : '#9CA3AF'} />
-          ),
-        }}
-      />
-
-      <Tabs.Screen
-        name="Profile"
-        options={{
-          title: 'Profile',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-outline" size={size} color={typeof color === 'string' ? color : '#9CA3AF'} />
-          ),
-        }}
-      />
+            tabBarIcon: ({ focused }) => (
+              <View
+                style={[
+                  styles.iconContainer,
+                  {
+                    backgroundColor: focused
+                      ? '#BCF16E'
+                      : 'transparent',
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={
+                    focused
+                      ? tab.activeIcon
+                      : tab.icon
+                  }
+                  size={22}
+                  color={
+                    focused
+                      ? '#17210D'
+                      : colors.muted
+                  }
+                />
+              </View>
+            ),
+          }}
+        />
+      ))}
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  iconContainer: {
+    width: 48,
+    height: 30,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

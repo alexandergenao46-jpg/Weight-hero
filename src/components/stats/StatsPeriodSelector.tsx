@@ -1,6 +1,9 @@
+
+import { useDashboard } from '@/components/ui/Dashboard';
 import { useAppStyles } from '@/hooks/use-app-styles';
+
 import type {
-    StatsRange,
+  StatsRange,
 } from '@/types/workoutHistory';
 
 import {
@@ -8,132 +11,162 @@ import {
   Text,
   View,
 } from 'react-native';
+
 import PressableButton from '@/components/ui/PressableButton';
 
 type Props = {
   range: StatsRange;
-
   periodLabel: string;
-
   canGoNext: boolean;
 
-  onRangeChange: (
-    range:
-      StatsRange
-  ) => void;
-
-  onPrevious:
-    () => void;
-
-  onNext:
-    () => void;
+  onRangeChange: (range: StatsRange) => void;
+  onPrevious: () => void;
+  onNext: () => void;
 };
 
 export default function StatsPeriodSelector({
   range,
   periodLabel,
   canGoNext,
-
   onRangeChange,
   onPrevious,
   onNext,
 }: Props) {
   const styles = useAppStyles(baseStyles);
-  const ranges:
-    StatsRange[] = [
-      'day',
-      'week',
-      'month',
-    ];
+  const { colors } = useDashboard();
+
+  const ranges: StatsRange[] = [
+    'day',
+    'week',
+    'month',
+  ];
+
+  const rangeLabels: Record<StatsRange, string> = {
+    day: 'Day',
+    week: 'Week',
+    month: 'Month',
+  };
+
+  const activityLabels: Record<StatsRange, string> = {
+    day: 'Daily activity',
+    week: 'Weekly activity',
+    month: 'Monthly activity',
+  };
 
   return (
     <>
+      {/* Day, Week and Month selector */}
+
       <View
-        style={
-          styles.rangeRow
-        }
+        style={[
+          styles.rangeRow,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+          },
+        ]}
       >
-        {ranges.map(
-          (value) => (
+        {ranges.map(value => {
+          const active = range === value;
+
+          return (
             <PressableButton
-              key={
-                value
-              }
+              key={value}
               style={[
                 styles.rangeButton,
-
-                range ===
-                  value &&
-                  styles.rangeButtonActive,
+                {
+                  backgroundColor: active
+                    ? '#BCF16E'
+                    : colors.surface,
+                },
               ]}
-              onPress={() =>
-                onRangeChange(
-                  value
-                )
-              }
+              onPress={() => onRangeChange(value)}
             >
               <Text
-                style={
-                  styles.rangeButtonText
-                }
+                style={[
+                  styles.rangeButtonText,
+                  {
+                    color: active
+                      ? '#17210D'
+                      : colors.muted,
+                  },
+                ]}
               >
-                {value.toUpperCase()}
+                {rangeLabels[value]}
               </Text>
             </PressableButton>
-          )
-        )}
+          );
+        })}
       </View>
 
-      <View
-        style={
-          styles.periodNavigation
-        }
-      >
+      {/* Date navigation */}
+
+      <View style={styles.periodNavigation}>
+        {/* Previous period */}
+
         <PressableButton
-          style={
-            styles.periodArrow
-          }
-          onPress={
-            onPrevious
-          }
+          style={[
+            styles.periodArrow,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            },
+          ]}
+          onPress={onPrevious}
         >
           <Text
-            style={
-              styles.periodArrowText
-            }
+            style={[
+              styles.periodArrowText,
+              { color: colors.accent },
+            ]}
           >
-            ←
+            ‹
           </Text>
         </PressableButton>
 
-        <Text
-          style={
-            styles.periodLabel
-          }
-        >
-          {periodLabel}
-        </Text>
+        {/* Current date or period */}
+
+        <View style={styles.periodCenter}>
+          <Text
+            style={[
+              styles.activityLabel,
+              { color: colors.muted },
+            ]}
+          >
+            {activityLabels[range]}
+          </Text>
+
+          <Text
+            style={[
+              styles.periodLabel,
+              { color: colors.text },
+            ]}
+          >
+            {periodLabel}
+          </Text>
+        </View>
+
+        {/* Next period */}
 
         <PressableButton
-          disabled={
-            !canGoNext
-          }
+          disabled={!canGoNext}
           style={[
             styles.periodArrow,
-
-            !canGoNext &&
-              styles.periodArrowDisabled,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            },
+            !canGoNext && styles.periodArrowDisabled,
           ]}
-          onPress={
-            onNext
-          }
+          onPress={onNext}
         >
           <Text
-            style={
-              styles.periodArrowText
-            }
+            style={[
+              styles.periodArrowText,
+              { color: colors.accent },
+            ]}
           >
-            →
+            ›
           </Text>
         </PressableButton>
       </View>
@@ -141,89 +174,112 @@ export default function StatsPeriodSelector({
   );
 }
 
-const baseStyles =
-  StyleSheet.create({
-    rangeRow: {
-      flexDirection: 'row',
+// ============================================
+// STYLES
+// ============================================
 
-      gap: 10,
+const baseStyles = StyleSheet.create({
+  rangeRow: {
+    flexDirection: 'row',
 
-      marginBottom: 14,
-    },
+    backgroundColor: '#1B2835',
 
-    rangeButton: {
-      flex: 1,
+    borderWidth: 1,
+    borderColor: '#334456',
+    borderRadius: 14,
 
-      backgroundColor:
-        '#1E293B',
+    padding: 4,
+    gap: 4,
 
-      borderRadius: 10,
+    marginBottom: 4,
+  },
 
-      paddingVertical: 12,
+  rangeButton: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 46,
 
-      alignItems: 'center',
-    },
+    borderRadius: 10,
 
-    rangeButtonActive: {
-      backgroundColor:
-        '#34A853',
-    },
+    paddingVertical: 10,
+    paddingHorizontal: 6,
 
-    rangeButtonText: {
-      color: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
-      fontWeight: '900',
+  rangeButtonText: {
+    color: '#A0ADBC',
 
-      fontSize: 13,
-    },
+    fontWeight: '700',
+    fontSize: 14,
 
-    periodNavigation: {
-      flexDirection: 'row',
+    textAlign: 'center',
+  },
 
-      alignItems: 'center',
+  periodNavigation: {
+    flexDirection: 'row',
 
-      gap: 10,
+    alignItems: 'center',
+    justifyContent: 'space-between',
 
-      marginBottom: 18,
-    },
+    gap: 10,
 
-    periodArrow: {
-      width: 46,
+    marginBottom: 6,
+  },
 
-      height: 42,
+  periodArrow: {
+    width: 48,
+    height: 48,
 
-      borderRadius: 10,
+    backgroundColor: '#1B2835',
 
-      backgroundColor:
-        '#1E293B',
+    borderWidth: 1,
+    borderColor: '#334456',
+    borderRadius: 12,
 
-      alignItems: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
-      justifyContent:
-        'center',
-    },
+  periodArrowDisabled: {
+    opacity: 0.35,
+  },
 
-    periodArrowDisabled: {
-      opacity: 0.35,
-    },
+  periodArrowText: {
+    color: '#BCF16E',
 
-    periodArrowText: {
-      color: '#BCF16E',
+    fontSize: 30,
+    fontWeight: '600',
 
-      fontSize: 22,
+    lineHeight: 34,
+  },
 
-      fontWeight: '900',
-    },
+  periodCenter: {
+    flex: 1,
+    minWidth: 0,
 
-    periodLabel: {
-      flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
 
-      color: '#FFFFFF',
+    gap: 4,
+  },
 
-      textAlign: 'center',
+  activityLabel: {
+    color: '#A0ADBC',
 
-      fontSize: 16,
+    fontSize: 11,
+    fontWeight: '500',
 
-      fontWeight: '800',
-    },
-  });
+    textAlign: 'center',
+  },
+
+  periodLabel: {
+    color: '#FFFFFF',
+
+    fontSize: 15,
+    fontWeight: '700',
+
+    textAlign: 'center',
+  },
+});

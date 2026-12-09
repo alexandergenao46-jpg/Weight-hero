@@ -1,22 +1,28 @@
+
+import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useAppStyles } from '@/hooks/use-app-styles';
+
+import { useDashboard } from '@/components/ui/Dashboard';
 import { useActiveWorkout } from '@/contexts/ActiveWorkoutContext';
 import { displayWeight } from '@/contexts/PreferencesContext';
+
 import type {
   SessionExercise,
   WorkoutSet,
 } from '@/contexts/ActiveWorkoutContext';
 
 import {
-
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+
 import PressableButton from '@/components/ui/PressableButton';
 
-import { getMuscleGroupGif } from '@/constants/muscleGroupGifs';
+import {
+  getMuscleGroupGif,
+} from '@/constants/muscleGroupGifs';
 
 type Props = {
   exercise: SessionExercise;
@@ -27,9 +33,7 @@ type Props = {
     changes: Partial<WorkoutSet>
   ) => void;
 
-  onAddSet: (
-    exerciseId: number
-  ) => void;
+  onAddSet: (exerciseId: number) => void;
 
   onRemoveSet: (
     exerciseId: number,
@@ -43,87 +47,150 @@ type Props = {
 
 export default function ExerciseCard({
   exercise,
-
   onUpdateSet,
   onAddSet,
   onRemoveSet,
   onRemoveExercise,
 }: Props) {
-  const styles = useAppStyles(baseStyles);
+  const { colors } = useDashboard();
+
   const { workoutUnit } = useActiveWorkout();
-  const muscleGif = getMuscleGroupGif(exercise.group ?? '');
+
+  const muscleGif = getMuscleGroupGif(
+    exercise.group ?? ''
+  );
+
+  // ============================================
+  // EXERCISE PROGRESS
+  // ============================================
+
+  const totalSets = exercise.sets.length;
+
+  const completedSets = exercise.sets.filter(
+    set => set.done
+  ).length;
+
+  const completionPercentage =
+    totalSets > 0
+      ? (completedSets / totalSets) * 100
+      : 0;
+
+  // ============================================
+  // EXERCISE CARD
+  // ============================================
+
   return (
     <View
-      style={
-        styles.exerciseCard
-      }
+      style={[
+        styles.exerciseCard,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+        },
+      ]}
     >
-      <View
-        style={
-          styles.exerciseHeader
-        }
-      >
+      {/* Exercise header */}
+
+      <View style={styles.exerciseHeader}>
         {muscleGif ? (
-          <Image
-            source={muscleGif}
-            style={
-              styles.exerciseGif
-            }
-            contentFit="contain"
-          />
+          <View
+            style={[
+              styles.gifContainer,
+              {
+                backgroundColor: colors.inner,
+              },
+            ]}
+          >
+            <Image
+              source={muscleGif}
+              style={styles.exerciseGif}
+              contentFit="contain"
+            />
+          </View>
         ) : null}
 
-        <View
-          style={
-            styles.exerciseTitleArea
-          }
-        >
+        <View style={styles.exerciseTitleArea}>
           <Text
-            style={
-              styles.exerciseTitle
-            }
+            style={[
+              styles.exerciseTitle,
+              { color: colors.text },
+            ]}
           >
             {exercise.name}
           </Text>
 
           <Text
-            style={
-              styles.exerciseGroup
-            }
+            style={[
+              styles.exerciseGroup,
+              { color: colors.accent },
+            ]}
           >
             {exercise.group}
           </Text>
+
+          <Text
+            style={[
+              styles.exerciseProgress,
+              { color: colors.muted },
+            ]}
+          >
+            {completedSets} of {totalSets} sets completed
+          </Text>
         </View>
 
+        {/* Remove exercise */}
+
         <PressableButton
-          style={
-            styles.removeExerciseButton
-          }
+          style={[
+            styles.removeExerciseButton,
+            {
+              backgroundColor: colors.inner,
+              borderColor: colors.border,
+            },
+          ]}
           onPress={() =>
             onRemoveExercise(
               exercise.exerciseId
             )
           }
         >
-          <Text
-            style={
-              styles.removeExerciseText
-            }
-          >
-            Remove
-          </Text>
+          <Ionicons
+            name="trash-outline"
+            size={20}
+            color="#F87171"
+          />
         </PressableButton>
       </View>
 
+      {/* Exercise completion bar */}
+
       <View
-        style={
-          styles.tableHeader
-        }
+        style={[
+          styles.progressTrack,
+          {
+            backgroundColor: colors.inner,
+          },
+        ]}
       >
+        <View
+          style={[
+            styles.progressFill,
+            {
+              backgroundColor: colors.accent,
+              width: `${completionPercentage}%`,
+            },
+          ]}
+        />
+      </View>
+
+      {/* Set table header */}
+
+      <View style={styles.tableHeader}>
         <Text
           style={[
             styles.headerText,
             styles.colSet,
+            { color: colors.muted },
           ]}
         >
           Set
@@ -133,6 +200,7 @@ export default function ExerciseCard({
           style={[
             styles.headerText,
             styles.colPrevious,
+            { color: colors.muted },
           ]}
         >
           Previous
@@ -142,6 +210,7 @@ export default function ExerciseCard({
           style={[
             styles.headerText,
             styles.colInput,
+            { color: colors.muted },
           ]}
         >
           {workoutUnit}
@@ -151,450 +220,467 @@ export default function ExerciseCard({
           style={[
             styles.headerText,
             styles.colInput,
+            { color: colors.muted },
           ]}
         >
           Reps
         </Text>
 
-        <Text
-          style={[
-            styles.headerText,
-            styles.colCheck,
-          ]}
-        >
-          ✓
-        </Text>
+        <View style={styles.colCheck}>
+          <Ionicons
+            name="checkmark"
+            size={18}
+            color={colors.muted}
+          />
+        </View>
 
-        <View
-          style={
-            styles.colDelete
-          }
-        />
+        <View style={styles.colDelete} />
       </View>
 
-      {exercise.sets.map(
-        (
-          set,
-          index
-        ) => {
-          const previous =
-            exercise.previousSets.find(
-              (
-                previousSet
-              ) =>
-                previousSet.set_number ===
-                index + 1
-            );
+      {/* Workout sets */}
 
-          return (
-            <View
-              key={
-                set.id
-              }
+      {exercise.sets.map((set, index) => {
+        const previous =
+          exercise.previousSets.find(
+            previousSet =>
+              previousSet.set_number === index + 1
+          );
+
+        return (
+          <View
+            key={set.id}
+            style={[
+              styles.row,
+              {
+                backgroundColor: colors.inner,
+
+                borderColor: set.done
+                  ? colors.accent
+                  : colors.border,
+              },
+              set.done && styles.rowDone,
+            ]}
+          >
+            {/* Set number */}
+
+            <Text
               style={[
-                styles.row,
-
-                set.done &&
-                  styles.rowDone,
+                styles.setNumber,
+                styles.colSet,
+                {
+                  color: set.done
+                    ? colors.accent
+                    : colors.text,
+                },
               ]}
             >
+              {index + 1}
+            </Text>
+
+            {/* Previous set */}
+
+            <View style={styles.colPrevious}>
               <Text
                 style={[
-                  styles.setNumber,
-                  styles.colSet,
+                  styles.previousText,
+                  {
+                    color: colors.muted,
+                  },
                 ]}
+                numberOfLines={2}
               >
-                {index + 1}
+                {previous
+                  ? `${displayWeight(
+                      previous.weight,
+                      workoutUnit
+                    )} × ${previous.reps}`
+                  : '--'}
               </Text>
-
-              <View
-                style={
-                  styles.colPrevious
-                }
-              >
-                <Text
-                  style={
-                    styles.previousText
-                  }
-                >
-                  {previous
-                    ? `${displayWeight(previous.weight, workoutUnit)} × ${previous.reps}`
-                    : '--'}
-                </Text>
-              </View>
-
-              <View
-                style={
-                  styles.colInput
-                }
-              >
-                <TextInput
-                  style={
-                    styles.input
-                  }
-                  value={
-                    set.weight
-                  }
-                  onChangeText={(
-                    text
-                  ) =>
-                    onUpdateSet(
-                      exercise.exerciseId,
-                      set.id,
-                      {
-                        weight:
-                          text,
-                      }
-                    )
-                  }
-                  placeholder="0"
-                  placeholderTextColor="#6b7280"
-                  keyboardType="decimal-pad"
-                />
-              </View>
-
-              <View
-                style={
-                  styles.colInput
-                }
-              >
-                <TextInput
-                  style={
-                    styles.input
-                  }
-                  value={
-                    set.reps
-                  }
-                  onChangeText={(
-                    text
-                  ) =>
-                    onUpdateSet(
-                      exercise.exerciseId,
-                      set.id,
-                      {
-                        reps:
-                          text,
-                      }
-                    )
-                  }
-                  placeholder="0"
-                  placeholderTextColor="#6b7280"
-                  keyboardType="number-pad"
-                />
-              </View>
-
-              <View
-                style={
-                  styles.colCheck
-                }
-              >
-                <PressableButton
-                  style={[
-                    styles.checkBox,
-
-                    set.done &&
-                      styles.checkBoxDone,
-                  ]}
-                  onPress={() =>
-                    onUpdateSet(
-                      exercise.exerciseId,
-                      set.id,
-                      {
-                        done:
-                          !set.done,
-                      }
-                    )
-                  }
-                >
-                  <Text
-                    style={
-                      styles.checkMark
-                    }
-                  >
-                    {set.done
-                      ? '✓'
-                      : ''}
-                  </Text>
-                </PressableButton>
-              </View>
-
-              <View
-                style={
-                  styles.colDelete
-                }
-              >
-                <PressableButton
-                  onPress={() =>
-                    onRemoveSet(
-                      exercise.exerciseId,
-                      set.id
-                    )
-                  }
-                >
-                  <Text
-                    style={
-                      styles.deleteText
-                    }
-                  >
-                    ×
-                  </Text>
-                </PressableButton>
-              </View>
             </View>
-          );
-        }
-      )}
+
+            {/* Weight input */}
+
+            <View style={styles.colInput}>
+              <TextInput
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    color: colors.text,
+                  },
+                ]}
+                value={set.weight}
+                onChangeText={text =>
+                  onUpdateSet(
+                    exercise.exerciseId,
+                    set.id,
+                    {
+                      weight: text,
+                    }
+                  )
+                }
+                placeholder="0"
+                placeholderTextColor={colors.muted}
+                keyboardType="decimal-pad"
+                selectTextOnFocus
+              />
+            </View>
+
+            {/* Repetition input */}
+
+            <View style={styles.colInput}>
+              <TextInput
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    color: colors.text,
+                  },
+                ]}
+                value={set.reps}
+                onChangeText={text =>
+                  onUpdateSet(
+                    exercise.exerciseId,
+                    set.id,
+                    {
+                      reps: text,
+                    }
+                  )
+                }
+                placeholder="0"
+                placeholderTextColor={colors.muted}
+                keyboardType="number-pad"
+                selectTextOnFocus
+              />
+            </View>
+
+            {/* Complete set checkbox */}
+
+            <View style={styles.colCheck}>
+              <PressableButton
+                style={[
+                  styles.checkBox,
+                  {
+                    backgroundColor: set.done
+                      ? '#BCF16E'
+                      : colors.surface,
+
+                    borderColor: set.done
+                      ? '#BCF16E'
+                      : colors.border,
+                  },
+                ]}
+                onPress={() =>
+                  onUpdateSet(
+                    exercise.exerciseId,
+                    set.id,
+                    {
+                      done: !set.done,
+                    }
+                  )
+                }
+              >
+                <Ionicons
+                  name="checkmark"
+                  size={22}
+                  color={
+                    set.done
+                      ? '#17210D'
+                      : colors.muted
+                  }
+                />
+              </PressableButton>
+            </View>
+
+            {/* Remove set */}
+
+            <View style={styles.colDelete}>
+              <PressableButton
+                style={styles.deleteButton}
+                onPress={() =>
+                  onRemoveSet(
+                    exercise.exerciseId,
+                    set.id
+                  )
+                }
+              >
+                <Ionicons
+                  name="close"
+                  size={20}
+                  color="#F87171"
+                />
+              </PressableButton>
+            </View>
+          </View>
+        );
+      })}
+
+      {/* Add set button */}
 
       <PressableButton
-        style={
-          styles.addSetButton
-        }
+        style={[
+          styles.addSetButton,
+          {
+            backgroundColor: colors.inner,
+            borderColor: colors.border,
+          },
+        ]}
         onPress={() =>
-          onAddSet(
-            exercise.exerciseId
-          )
+          onAddSet(exercise.exerciseId)
         }
       >
+        <Ionicons
+          name="add"
+          size={22}
+          color={colors.accent}
+        />
+
         <Text
-          style={
-            styles.addSetButtonText
-          }
+          style={[
+            styles.addSetButtonText,
+            {
+              color: colors.accent,
+            },
+          ]}
         >
-          + Add Set
+          Add Set
         </Text>
       </PressableButton>
     </View>
   );
 }
 
-const baseStyles =
-  StyleSheet.create({
-    exerciseCard: {
-      backgroundColor:
-        '#1E293B',
+// ============================================
+// STYLES
+// ============================================
 
-      borderRadius: 14,
+const styles = StyleSheet.create({
+  exerciseCard: {
+    borderWidth: 1,
+    borderRadius: 18,
 
-      padding: 16,
+    padding: 12,
 
-      marginBottom: 18,
-    },
+    gap: 10,
+  },
 
-    exerciseHeader: {
-      flexDirection: 'row',
+  exerciseHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
 
-      alignItems: 'center',
+    gap: 10,
 
-      marginBottom: 18,
-    },
+    marginBottom: 2,
+  },
 
-    exerciseGif: {
-      width: '16%',
-      aspectRatio: 1,
-      maxWidth: 80,
+  gifContainer: {
+    width: '17%',
+    maxWidth: 80,
 
-      borderRadius: 10,
+    aspectRatio: 1,
 
-      marginRight: 12,
-    },
+    borderRadius: 12,
 
-    exerciseTitleArea: {
-      flex: 1,
-      minWidth: 0,
-    },
+    overflow: 'hidden',
 
-    exerciseTitle: {
-      color: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
-      fontSize: 21,
+  exerciseGif: {
+    width: '100%',
+    height: '100%',
+  },
 
-      fontWeight: '900',
-    },
+  exerciseTitleArea: {
+    flex: 1,
+    minWidth: 0,
 
-    exerciseGroup: {
-      color: '#BCF16E',
+    gap: 4,
+  },
 
-      fontSize: 13,
+  exerciseTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+  },
 
-      marginTop: 3,
-    },
+  exerciseGroup: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
 
-    removeExerciseButton: {
-      backgroundColor:
-        '#374151',
+  exerciseProgress: {
+    fontSize: 11,
+    fontWeight: '500',
+  },
 
-      borderRadius: 8,
+  removeExerciseButton: {
+    width: 44,
+    height: 44,
 
-      paddingVertical: 8,
+    borderWidth: 1,
+    borderRadius: 10,
 
-      paddingHorizontal: 10,
-    },
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
-    removeExerciseText: {
-      color: '#F87171',
+  progressTrack: {
+    width: '100%',
+    height: 6,
 
-      fontWeight: '700',
+    borderRadius: 3,
 
-      fontSize: 12,
-    },
+    overflow: 'hidden',
 
-    tableHeader: {
-      flexDirection: 'row',
+    marginBottom: 4,
+  },
 
-      alignItems: 'center',
+  progressFill: {
+    height: '100%',
 
-      marginBottom: 8,
-    },
+    borderRadius: 3,
+  },
 
-    headerText: {
-      color: '#9CA3AF',
+  tableHeader: {
+    flexDirection: 'row',
 
-      fontSize: 12,
+    alignItems: 'center',
 
-      fontWeight: '700',
+    paddingHorizontal: 4,
+  },
 
-      textAlign: 'center',
-    },
+  headerText: {
+    fontSize: 11,
+    fontWeight: '600',
 
-    row: {
-      flexDirection: 'row',
+    textAlign: 'center',
+  },
 
-      alignItems: 'center',
+  row: {
+    flexDirection: 'row',
 
-      backgroundColor:
-        '#BCF16E',
+    alignItems: 'center',
 
-      paddingVertical: 8,
+    borderWidth: 1,
+    borderRadius: 10,
 
-      borderRadius: 9,
+    paddingVertical: 6,
+    paddingHorizontal: 3,
+  },
 
-      marginBottom: 8,
-    },
+  rowDone: {
+    borderWidth: 1,
+  },
 
-    rowDone: {
-      backgroundColor:
-        '#8FD14F',
-    },
+  colSet: {
+    width: '9%',
 
-    colSet: {
-      width: '10%',
+    textAlign: 'center',
+  },
 
-      textAlign: 'center',
-    },
+  colPrevious: {
+    width: '22%',
 
-    colPrevious: {
-      width: '22%',
+    alignItems: 'center',
+    justifyContent: 'center',
 
-      alignItems: 'center',
+    paddingHorizontal: 2,
+  },
 
-      justifyContent:
-        'center',
-    },
+  colInput: {
+    flex: 1,
+    minWidth: 0,
 
-    colInput: {
-      flex: 1,
+    paddingHorizontal: 2,
+  },
 
-      paddingHorizontal: 2,
-    },
+  colCheck: {
+    width: '15%',
 
-    colCheck: {
-      width: '13%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
-      alignItems: 'center',
-    },
+  colDelete: {
+    width: '10%',
 
-    colDelete: {
-      width: '10%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
-      alignItems: 'center',
-    },
+  setNumber: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
 
-    setNumber: {
-      color: '#1E293B',
+  previousText: {
+    fontSize: 11,
+    fontWeight: '600',
 
-      fontWeight: '800',
-    },
+    textAlign: 'center',
+  },
 
-    previousText: {
-      color: '#1E293B',
+  input: {
+    minWidth: 0,
+    minHeight: 44,
 
-      fontSize: 12,
+    borderWidth: 1,
+    borderRadius: 8,
 
-      fontWeight: '700',
-    },
+    paddingVertical: 8,
+    paddingHorizontal: 2,
 
-    input: {
-      minWidth: 0,
-      minHeight: 44,
-      backgroundColor:
-        '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
 
-      color: '#1E293B',
+    textAlign: 'center',
 
-      borderRadius: 7,
+    fontVariant: ['tabular-nums'],
+  },
 
-      paddingVertical: 8,
+  checkBox: {
+    width: '92%',
+    maxWidth: 44,
+    minHeight: 44,
 
-      paddingHorizontal: 4,
+    borderWidth: 1,
+    borderRadius: 8,
 
-      textAlign: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
-      fontWeight: '700',
-    },
+  deleteButton: {
+    width: '100%',
+    minHeight: 44,
 
-    checkBox: {
-      width: '90%',
-      maxWidth: 42,
-      minHeight: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
-      borderRadius: 7,
+  addSetButton: {
+    flexDirection: 'row',
 
-      backgroundColor:
-        '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
 
-      justifyContent:
-        'center',
+    minHeight: 48,
 
-      alignItems: 'center',
-    },
+    borderWidth: 1,
+    borderRadius: 12,
 
-    checkBoxDone: {
-      backgroundColor:
-        '#34A853',
-    },
+    paddingVertical: 12,
 
-    checkMark: {
-      color: '#FFFFFF',
+    marginTop: 4,
 
-      fontSize: 18,
+    gap: 6,
+  },
 
-      fontWeight: '900',
-    },
-
-    deleteText: {
-      color: '#B91C1C',
-
-      fontSize: 22,
-
-      fontWeight: '900',
-    },
-
-    addSetButton: {
-      backgroundColor:
-        '#374151',
-
-      paddingVertical: 11,
-
-      borderRadius: 9,
-
-      alignItems: 'center',
-
-      marginTop: 4,
-    },
-
-    addSetButtonText: {
-      color: '#BCF16E',
-
-      fontWeight: '800',
-    },
-  });
+  addSetButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+});

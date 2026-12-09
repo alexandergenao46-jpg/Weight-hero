@@ -1,105 +1,155 @@
-import { useResponsive } from '@/hooks/useResponsive';
-import { useAppStyles } from '@/hooks/use-app-styles';
+
 import RankBadge from '@/components/progression/RankBadge';
 import XpProgressBar from '@/components/progression/XpProgressBar';
+import { useDashboard } from '@/components/ui/Dashboard';
+import { useAppStyles } from '@/hooks/use-app-styles';
+import { useResponsive } from '@/hooks/useResponsive';
+import { supabase } from '@/services/supabase';
 
 import {
-    getPlayerProgress,
-    type PlayerProgress,
+  getPlayerProgress,
+  type PlayerProgress,
 } from '@/services/progressionService';
 
 import { useFocusEffect } from 'expo-router';
 
 import {
-    useCallback,
-    useState,
+  useCallback,
+  useState,
 } from 'react';
 
 import {
-    ActivityIndicator,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
 } from 'react-native';
 
-export default function PlayerProgressCard({compact = false}: {compact?: boolean}) {
-  const {contentWidth} = useResponsive();
-  const styles = useAppStyles(baseStyles);
-  const [
-    progress,
-    setProgress,
-  ] =
-    useState<PlayerProgress | null>(
-      null
-    );
+export default function PlayerProgressCard({
+  compact = false,
+}: {
+  compact?: boolean;
+}) {
+  const { contentWidth } = useResponsive();
+  const { width: screenWidth } = useWindowDimensions();
+  const { colors } = useDashboard();
 
-  const [
-    loading,
-    setLoading,
-  ] =
+  const styles = useAppStyles(baseStyles);
+
+  const availableWidth = Math.max(
+    0,
+    Math.min(contentWidth, screenWidth * 0.94) - 36
+  );
+
+  const xpWidth = Math.min(
+    320,
+    availableWidth * 0.95
+  );
+
+  const [progress, setProgress] =
+    useState<PlayerProgress | null>(null);
+
+  const [loading, setLoading] =
     useState(true);
 
-  const [
-    errorMessage,
-    setErrorMessage,
-  ] =
+  const [errorMessage, setErrorMessage] =
     useState('');
 
-  const loadProgress =
-    useCallback(async () => {
-      try {
-        setLoading(true);
-        setErrorMessage('');
+  // ============================================
+  // LOAD PLAYER PROGRESSION
+  // ============================================
 
-        const data =
-          await getPlayerProgress();
+  const loadProgress = useCallback(async () => {
+    try {
+      setLoading(true);
+      setErrorMessage('');
 
-        setProgress(data);
-      } catch (error) {
-        console.error(
-          'Could not load player progression:',
-          error
-        );
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+
+      if (sessionError) {
+        throw sessionError;
+      }
+
+      if (!session) {
+        setProgress(null);
 
         setErrorMessage(
-          'Could not load player progression.'
+          'Sign in to view your progression.'
         );
-      } finally {
-        setLoading(false);
+
+        return;
       }
-    }, []);
 
-  /*
-    Refresh whenever the Profile
-    tab becomes active.
+      const data = await getPlayerProgress();
 
-    That means finishing a workout
-    and returning to Profile will
-    immediately show the new XP.
-  */
+      setProgress(data);
+
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.name === 'AuthSessionMissingError'
+      ) {
+        setProgress(null);
+
+        setErrorMessage(
+          'Sign in to view your progression.'
+        );
+
+        return;
+      }
+
+      console.error(
+        'Could not load player progression:',
+        error
+      );
+
+      setErrorMessage(
+        'Could not load player progression.'
+      );
+
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Refresh progression when the screen
+  // becomes active again.
+
   useFocusEffect(
     useCallback(() => {
       void loadProgress();
-    }, [
-      loadProgress,
-    ])
+    }, [loadProgress])
   );
+
+  // ============================================
+  // CARD THEME
+  // ============================================
+
+  const cardTheme = {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+  };
+
+  // ============================================
+  // LOADING STATE
+  // ============================================
 
   if (loading) {
     return (
-      <View
-        style={
-          styles.card
-        }
-      >
+      <View style={[styles.card, cardTheme]}>
         <ActivityIndicator
-          color="#BCF16E"
+          color={colors.accent}
         />
 
         <Text
-          style={
-            styles.loadingText
-          }
+          style={[
+            styles.loadingText,
+            { color: colors.muted },
+          ]}
         >
           Loading progression...
         </Text>
@@ -107,21 +157,14 @@ export default function PlayerProgressCard({compact = false}: {compact?: boolean
     );
   }
 
-  if (
-    errorMessage ||
-    !progress
-  ) {
+  // ============================================
+  // ERROR STATE
+  // ============================================
+
+  if (errorMessage || !progress) {
     return (
-      <View
-        style={
-          styles.card
-        }
-      >
-        <Text
-          style={
-            styles.errorText
-          }
-        >
+      <View style={[styles.card, cardTheme]}>
+        <Text style={styles.errorText}>
           {errorMessage ||
             'Progression unavailable.'}
         </Text>
@@ -129,148 +172,203 @@ export default function PlayerProgressCard({compact = false}: {compact?: boolean
     );
   }
 
+  // ============================================
+  // PLAYER PROGRESS CARD
+  // ============================================
+
   return (
     <View
-      style={
-        styles.card
-      }
+      style={[
+        styles.card,
+        cardTheme,
+        compact && styles.compactCard,
+      ]}
     >
-      <Text
-        style={
-          styles.title
-        }
-      >
-        Player Progress
-      </Text>
+      {/* Card header */}
 
-      <Text
-        style={
-          styles.subtitle
-        }
-      >
-        Your exercise XP contributes to your overall level.
-      </Text>
+      <View style={styles.header}>
+        <Text
+          style={[
+            styles.title,
+            { color: colors.text },
+          ]}
+        >
+          Player Progress
+        </Text>
 
-      {/* Animated rank badge */}
+        {!compact && (
+          <Text
+            style={[
+              styles.subtitle,
+              { color: colors.muted },
+            ]}
+          >
+            Your exercise XP contributes to
+            your overall level.
+          </Text>
+        )}
+      </View>
 
-      <RankBadge
-        level={
-          progress.level
-        }
-        size={compact ? 88 : Math.min(170,contentWidth * .45)}
-      />
+      {/* Original animated rank badge */}
 
-      {/* Overall XP */}
+      <View style={styles.rankSection}>
+        <RankBadge
+          level={progress.level}
+          size={
+            compact
+              ? 100
+              : Math.min(
+                  170,
+                  contentWidth * 0.45
+                )
+          }
+        />
+      </View>
+
+      {/* Section divider */}
 
       <View
-        style={
-          styles.xpSection
-        }
-      >
-        <Text
-          style={
-            styles.overallXpLabel
-          }
-        >
-          Overall XP
-        </Text>
+        style={[
+          styles.divider,
+          { backgroundColor: colors.border },
+        ]}
+      />
 
-        <XpProgressBar
-          totalXp={
-            progress.xp
-          }
-          width={Math.min(280,contentWidth * .78)}
-        />
+      {/* Overall XP section */}
 
-        <Text
-          style={
-            styles.totalXp
-          }
-        >
-          {progress.xp.toLocaleString()}{' '}
-          total XP
-        </Text>
+      <View style={styles.xpSection}>
+        <View style={styles.xpHeader}>
+          <Text
+            style={[
+              styles.overallXpLabel,
+              { color: colors.text },
+            ]}
+          >
+            Overall XP
+          </Text>
+
+          <Text
+            style={[
+              styles.totalXp,
+              { color: colors.muted },
+            ]}
+          >
+            {progress.xp.toLocaleString()} total XP
+          </Text>
+        </View>
+
+        {/* Original pixel-art XP bar */}
+
+        <View style={styles.xpBarContainer}>
+          <XpProgressBar
+            totalXp={progress.xp}
+            width={xpWidth}
+          />
+        </View>
       </View>
     </View>
   );
 }
 
-const baseStyles =
-  StyleSheet.create({
-    card: {
-      backgroundColor:
-        '#1E293B',
+// ============================================
+// STYLES
+// ============================================
 
-      borderRadius: 16,
+const baseStyles = StyleSheet.create({
+  card: {
+    backgroundColor: '#1B2835',
 
-      padding: 20,
+    borderWidth: 1,
+    borderColor: '#334456',
+    borderRadius: 18,
 
-      marginBottom: 20,
+    padding: 18,
+    marginBottom: 4,
 
-      alignItems:
-        'center',
-    },
+    alignItems: 'center',
+    gap: 14,
+  },
 
-    title: {
-      color: '#FFFFFF',
+  compactCard: {
+    padding: 16,
+    gap: 12,
+  },
 
-      fontSize: 24,
+  header: {
+    width: '100%',
+    gap: 4,
+  },
 
-      fontWeight: '900',
+  title: {
+    color: '#FFFFFF',
+    fontSize: 21,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+  },
 
-      alignSelf:
-        'flex-start',
-    },
+  subtitle: {
+    color: '#A0ADBC',
+    fontSize: 13,
+    lineHeight: 19,
+  },
 
-    subtitle: {
-      color: '#9CA3AF',
+  rankSection: {
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 4,
+  },
 
-      fontSize: 12,
+  divider: {
+    width: '100%',
+    height: 1,
+    backgroundColor: '#334456',
+    marginVertical: 2,
+  },
 
-      marginTop: 4,
+  xpSection: {
+    width: '100%',
+    alignItems: 'center',
+    gap: 12,
+  },
 
-      marginBottom: 12,
+  xpHeader: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
 
-      alignSelf:
-        'flex-start',
-    },
+  overallXpLabel: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '800',
+  },
 
-    xpSection: {
-      marginTop: 14,
+  totalXp: {
+    color: '#A0ADBC',
+    fontSize: 12,
+    fontWeight: '600',
+  },
 
-      alignItems:
-        'center',
-    },
+  xpBarContainer: {
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingBottom: 4,
+  },
 
-    overallXpLabel: {
-      color: '#FFFFFF',
+  loadingText: {
+    color: '#A0ADBC',
+    fontSize: 13,
+    marginTop: 8,
+  },
 
-      fontSize: 15,
-
-      fontWeight: '900',
-
-      marginBottom: 8,
-    },
-
-    totalXp: {
-      color: '#9CA3AF',
-
-      fontSize: 12,
-
-      fontWeight: '700',
-
-      marginTop: 5,
-    },
-
-    loadingText: {
-      color: '#D1D5DB',
-
-      marginTop: 8,
-    },
-
-    errorText: {
-      color: '#F87171',
-
-      textAlign: 'center',
-    },
-  });
+  errorText: {
+    color: '#F87171',
+    textAlign: 'center',
+    fontSize: 13,
+  },
+});

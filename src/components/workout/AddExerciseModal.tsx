@@ -1,4 +1,9 @@
-import { useAppStyles } from '@/hooks/use-app-styles';
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useDashboard } from '@/components/ui/Dashboard';
+
 import type {
   SessionExercise,
 } from '@/contexts/ActiveWorkoutContext';
@@ -8,292 +13,588 @@ import type {
 } from '@/services/workoutService';
 
 import {
+  FlatList,
   Modal,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+
 import PressableButton from '@/components/ui/PressableButton';
+
+import {
+  getMuscleGroupGif,
+} from '@/constants/muscleGroupGifs';
 
 type Props = {
   visible: boolean;
 
   search: string;
 
-  exercises:
-    ExerciseLibraryItem[];
+  exercises: ExerciseLibraryItem[];
 
-  sessionExercises:
-    SessionExercise[];
+  sessionExercises: SessionExercise[];
 
-  onSearchChange: (
-    value: string
-  ) => void;
+  onSearchChange: (value: string) => void;
 
   onClose: () => void;
 
   onAddExercise: (
-    exercise:
-      ExerciseLibraryItem
+    exercise: ExerciseLibraryItem
   ) => void;
 };
 
 export default function AddExerciseModal({
   visible,
   search,
-
   exercises,
   sessionExercises,
-
   onSearchChange,
   onClose,
   onAddExercise,
 }: Props) {
-  const styles = useAppStyles(baseStyles);
+  const { colors, contentWidth } =
+    useDashboard();
+  const insets = useSafeAreaInsets();
+
   return (
     <Modal
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={
-        onClose
-      }
+      onRequestClose={onClose}
     >
       <View
-        style={
-          styles.modalOverlay
-        }
-      >
-        <View
-          style={
-            styles.modalCard
-          }
-        >
+  style={[
+    styles.modalOverlay,
+    { paddingTop: insets.top },
+  ]}
+>
+  <View
+    style={[
+      styles.modalCard,
+      {
+        maxWidth: contentWidth,
+        backgroundColor: colors.bg,
+        borderColor: colors.border,
+        paddingBottom: Math.max(insets.bottom, 16),
+      },
+    ]}
+  >
+          {/* Modal handle */}
+
           <View
-            style={
-              styles.modalHeader
-            }
-          >
-            <Text
-              style={
-                styles.modalTitle
-              }
-            >
-              Add Exercise
-            </Text>
+            style={[
+              styles.modalHandle,
+              {
+                backgroundColor: colors.muted,
+              },
+            ]}
+          />
+
+          {/* Modal header */}
+
+          <View style={styles.modalHeader}>
+            <View style={styles.titleContainer}>
+              <Text
+                style={[
+                  styles.modalTitle,
+                  { color: colors.text },
+                ]}
+              >
+                Add Exercise
+              </Text>
+
+              <Text
+                style={[
+                  styles.modalSubtitle,
+                  { color: colors.muted },
+                ]}
+              >
+                Choose an exercise for your workout.
+              </Text>
+            </View>
 
             <PressableButton
-              onPress={
-                onClose
-              }
+              style={[
+                styles.closeButton,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+              onPress={onClose}
             >
-              <Text
-                style={
-                  styles.modalClose
-                }
-              >
-                ×
-              </Text>
+              <Ionicons
+                name="close"
+                size={24}
+                color={colors.text}
+              />
             </PressableButton>
           </View>
 
-          <TextInput
-            style={
-              styles.searchInput
-            }
-            value={
-              search
-            }
-            onChangeText={
-              onSearchChange
-            }
-            placeholder="Search exercise or muscle group..."
-            placeholderTextColor="#6b7280"
-          />
+          {/* Search bar */}
 
-          <ScrollView>
-            {exercises.map(
-              (item) => {
-                const alreadyAdded =
-                  sessionExercises.some(
-                    (
-                      exercise
-                    ) =>
-                      exercise.exerciseId ===
-                      item.exercise_id
-                  );
+          <View
+            style={[
+              styles.searchContainer,
+              {
+                backgroundColor: colors.inner,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Ionicons
+              name="search-outline"
+              size={21}
+              color={colors.muted}
+            />
 
-                return (
-                  <PressableButton
-                    key={
-                      item.exercise_id
-                    }
+            <TextInput
+              style={[
+                styles.searchInput,
+                { color: colors.text },
+              ]}
+              value={search}
+              onChangeText={onSearchChange}
+              placeholder="Search exercise or muscle group..."
+              placeholderTextColor={colors.muted}
+              autoCorrect={false}
+              autoCapitalize="none"
+            />
+
+            {search.length > 0 && (
+              <PressableButton
+                onPress={() => onSearchChange('')}
+                style={styles.clearButton}
+              >
+                <Ionicons
+                  name="close-circle"
+                  size={20}
+                  color={colors.muted}
+                />
+              </PressableButton>
+            )}
+          </View>
+
+          {/* Exercise count */}
+
+          <View style={styles.listHeader}>
+            <Text
+              style={[
+                styles.exerciseCount,
+                { color: colors.muted },
+              ]}
+            >
+              {exercises.length}{' '}
+              {exercises.length === 1
+                ? 'exercise'
+                : 'exercises'} available
+            </Text>
+
+            <Text
+              style={[
+                styles.addedCount,
+                { color: colors.accent },
+              ]}
+            >
+              {sessionExercises.length} added
+            </Text>
+          </View>
+
+          {/* Exercise library */}
+
+          <FlatList
+            data={exercises}
+            keyExtractor={item =>
+              String(item.exercise_id)
+            }
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            initialNumToRender={6}
+            maxToRenderPerBatch={6}
+            windowSize={3}
+            contentContainerStyle={
+              styles.exerciseList
+            }
+            renderItem={({ item }) => {
+              const alreadyAdded =
+                sessionExercises.some(
+                  exercise =>
+                    exercise.exerciseId ===
+                    item.exercise_id
+                );
+
+              const muscleGif =
+                getMuscleGroupGif(
+                  item.muscle_group ?? ''
+                );
+
+              return (
+                <PressableButton
+                  style={[
+                    styles.libraryExercise,
+                    {
+                      backgroundColor:
+                        colors.surface,
+
+                      borderColor: alreadyAdded
+                        ? colors.accent
+                        : colors.border,
+                    },
+                  ]}
+                  disabled={alreadyAdded}
+                  onPress={() =>
+                    onAddExercise(item)
+                  }
+                >
+                  {/* Original muscle GIF */}
+
+                  <View
                     style={[
-                      styles.libraryExercise,
-
-                      alreadyAdded &&
-                        styles.libraryExerciseAdded,
+                      styles.gifContainer,
+                      {
+                        backgroundColor:
+                          colors.inner,
+                      },
                     ]}
-                    disabled={
-                      alreadyAdded
-                    }
-                    onPress={() =>
-                      onAddExercise(
-                        item
-                      )
-                    }
                   >
-                    <View>
-                      <Text
-                        style={
-                          styles.libraryExerciseName
-                        }
-                      >
-                        {
-                          item.exercise_name
-                        }
-                      </Text>
+                    {muscleGif ? (
+                      <Image
+                        source={muscleGif}
+                        style={styles.exerciseGif}
+                        contentFit="contain"
+                        autoplay={true}
+                      />
+                    ) : (
+                      <Ionicons
+                        name="barbell-outline"
+                        size={28}
+                        color={colors.accent}
+                      />
+                    )}
+                  </View>
 
-                      <Text
-                        style={
-                          styles.libraryExerciseGroup
-                        }
-                      >
-                        {
-                          item.muscle_group
-                        }
-                      </Text>
-                    </View>
+                  {/* Exercise name and muscle group */}
+
+                  <View style={styles.exerciseInfo}>
+                    <Text
+                      style={[
+                        styles.libraryExerciseName,
+                        { color: colors.text },
+                      ]}
+                    >
+                      {item.exercise_name}
+                    </Text>
 
                     <Text
-                      style={
-                        styles.libraryAddText
-                      }
+                      style={[
+                        styles.libraryExerciseGroup,
+                        { color: colors.accent },
+                      ]}
                     >
-                      {alreadyAdded
-                        ? 'Added'
-                        : '+'}
+                      {item.muscle_group}
                     </Text>
-                  </PressableButton>
-                );
-              }
-            )}
-          </ScrollView>
+
+                    {alreadyAdded && (
+                      <Text
+                        style={[
+                          styles.addedLabel,
+                          { color: colors.muted },
+                        ]}
+                      >
+                        Already added
+                      </Text>
+                    )}
+                  </View>
+
+                  {/* Add exercise button */}
+
+                  <View
+                    style={[
+                      styles.addButton,
+                      {
+                        backgroundColor: alreadyAdded
+                          ? colors.inner
+                          : '#BCF16E',
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={
+                        alreadyAdded
+                          ? 'checkmark'
+                          : 'add'
+                      }
+                      size={24}
+                      color={
+                        alreadyAdded
+                          ? colors.accent
+                          : '#17210D'
+                      }
+                    />
+                  </View>
+                </PressableButton>
+              );
+            }}
+            ListEmptyComponent={
+              <View style={styles.emptyState}>
+                <Ionicons
+                  name="search-outline"
+                  size={40}
+                  color={colors.muted}
+                />
+
+                <Text
+                  style={[
+                    styles.emptyTitle,
+                    { color: colors.text },
+                  ]}
+                >
+                  No exercises found
+                </Text>
+
+                <Text
+                  style={[
+                    styles.emptyText,
+                    { color: colors.muted },
+                  ]}
+                >
+                  Try searching for another exercise
+                  or muscle group.
+                </Text>
+              </View>
+            }
+          />
         </View>
       </View>
     </Modal>
   );
 }
 
-const baseStyles =
-  StyleSheet.create({
-    modalOverlay: {
-      flex: 1,
+// ============================================
+// STYLES
+// ============================================
 
-      backgroundColor:
-        'rgba(0,0,0,0.7)',
+const styles = StyleSheet.create({
+  modalOverlay: {
+    flex: 1,
 
-      justifyContent:
-        'flex-end',
-    },
+    backgroundColor: 'rgba(0,0,0,0.7)',
 
-    modalCard: {
-      backgroundColor:
-        '#282828',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+  },
 
-      borderTopLeftRadius: 20,
+  modalCard: {
+    width: '100%',
+    height: '85%',
 
-      borderTopRightRadius: 20,
+    borderWidth: 1,
+    borderBottomWidth: 0,
 
-      padding: 20,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
 
-      height: '80%',
-    },
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 16,
+  },
 
-    modalHeader: {
-      flexDirection: 'row',
+  modalHandle: {
+    width: 36,
+    height: 4,
 
-      alignItems: 'center',
+    borderRadius: 2,
 
-      marginBottom: 15,
-    },
+    alignSelf: 'center',
 
-    modalTitle: {
-      color: '#FFFFFF',
+    marginBottom: 18,
 
-      fontSize: 24,
+    opacity: 0.6,
+  },
 
-      fontWeight: '900',
+  modalHeader: {
+    flexDirection: 'row',
 
-      flex: 1,
-    },
+    alignItems: 'center',
 
-    modalClose: {
-      color: '#FFFFFF',
+    gap: 12,
 
-      fontSize: 32,
+    marginBottom: 18,
+  },
 
-      fontWeight: '500',
-    },
+  titleContainer: {
+    flex: 1,
+    minWidth: 0,
 
-    searchInput: {
-      backgroundColor:
-        '#1E293B',
+    gap: 4,
+  },
 
-      color: '#FFFFFF',
+  modalTitle: {
+    fontSize: 25,
+    fontWeight: '800',
+  },
 
-      borderRadius: 10,
+  modalSubtitle: {
+    fontSize: 13,
+    fontWeight: '400',
+  },
 
-      padding: 13,
+  closeButton: {
+    width: 44,
+    height: 44,
 
-      marginBottom: 15,
-    },
+    borderWidth: 1,
+    borderRadius: 12,
 
-    libraryExercise: {
-      flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
-      alignItems: 'center',
+  searchContainer: {
+    flexDirection: 'row',
 
-      justifyContent:
-        'space-between',
+    alignItems: 'center',
 
-      backgroundColor:
-        '#1E293B',
+    borderWidth: 1,
+    borderRadius: 12,
 
-      borderRadius: 10,
+    minHeight: 50,
 
-      padding: 14,
+    paddingHorizontal: 12,
 
-      marginBottom: 8,
-    },
+    gap: 10,
 
-    libraryExerciseAdded: {
-      opacity: 0.45,
-    },
+    marginBottom: 16,
+  },
 
-    libraryExerciseName: {
-      color: '#FFFFFF',
+  searchInput: {
+    flex: 1,
+    minWidth: 0,
 
-      fontSize: 16,
+    fontSize: 14,
 
-      fontWeight: '800',
-    },
+    paddingVertical: 12,
+  },
 
-    libraryExerciseGroup: {
-      color: '#BCF16E',
+  clearButton: {
+    width: 30,
+    height: 36,
 
-      fontSize: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
-      marginTop: 3,
-    },
+  listHeader: {
+    flexDirection: 'row',
 
-    libraryAddText: {
-      color: '#BCF16E',
+    alignItems: 'center',
+    justifyContent: 'space-between',
 
-      fontSize: 22,
+    marginBottom: 12,
+  },
 
-      fontWeight: '900',
-    },
-  });
+  exerciseCount: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+
+  addedCount: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+
+  exerciseList: {
+    paddingBottom: 24,
+
+    gap: 10,
+  },
+
+  libraryExercise: {
+    flexDirection: 'row',
+
+    alignItems: 'center',
+
+    borderWidth: 1,
+    borderRadius: 14,
+
+    padding: 10,
+
+    gap: 12,
+
+    minHeight: 84,
+  },
+
+  gifContainer: {
+    width: 64,
+    height: 64,
+
+    borderRadius: 10,
+
+    overflow: 'hidden',
+
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  exerciseGif: {
+    width: '100%',
+    height: '100%',
+  },
+
+  exerciseInfo: {
+    flex: 1,
+    minWidth: 0,
+
+    gap: 4,
+  },
+
+  libraryExerciseName: {
+    fontSize: 16,
+    fontWeight: '800',
+  },
+
+  libraryExerciseGroup: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+
+  addedLabel: {
+    fontSize: 11,
+    fontWeight: '500',
+  },
+
+  addButton: {
+    width: 38,
+    height: 38,
+
+    borderRadius: 10,
+
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  emptyState: {
+    alignItems: 'center',
+    justifyContent: 'center',
+
+    paddingVertical: 40,
+    paddingHorizontal: 20,
+
+    gap: 12,
+  },
+
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+  },
+
+  emptyText: {
+    fontSize: 13,
+
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+});

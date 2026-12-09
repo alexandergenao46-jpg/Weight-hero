@@ -180,13 +180,17 @@ export default function ExerciseProgressCard({
   const { unit } = usePreferences();
   const {fontScale} = useWindowDimensions();
   const compact = cardWidth < 280;
-  const styles = compact ? compactStyles : desktopStyles;
+  // Scale the actual card's contents, not the full device screen.
+  const cardScale = compact
+    ? Math.min(1.25, Math.max(.90, cardWidth / 180))
+    : Math.min(1.15, Math.max(.90, cardWidth / 345));
+  const styles = scaleCardStyles(compact ? compactStyles : desktopStyles, cardScale);
   // Explicit width and height avoid Yoga deriving a wider card from aspectRatio.
   // Keep enough room for the more information-dense back face.
   const cardHeight = Math.ceil(Math.max(
-    compact ? 310 : 430,
-    cardWidth / (compact ? 0.58 : 0.72),
-    (compact ? 310 : 390) * Math.max(1, fontScale),
+    compact ? 334 : 430,
+    cardWidth / (compact ? .56 : .72),
+    (compact ? 334 : 430) * Math.max(1, fontScale),
   ));
   const [
     flipped,
@@ -194,6 +198,7 @@ export default function ExerciseProgressCard({
   ] =
     useState(false);
 
+  const flipBusy = useRef(false);
   const animation =
     useRef(
       new Animated.Value(0)
@@ -227,6 +232,8 @@ export default function ExerciseProgressCard({
   // ==========================================
 
   const flipCard = () => {
+    if (flipBusy.current) return;
+    flipBusy.current = true;
     const nextValue =
       flipped
         ? 0
@@ -244,7 +251,7 @@ export default function ExerciseProgressCard({
 
         useNativeDriver: Platform.OS !== 'web',
       }
-    ).start();
+    ).start(() => { flipBusy.current = false; });
 
     setFlipped(
       (current) =>
@@ -1826,7 +1833,7 @@ const compactStyles = StyleSheet.create({
   progressTrack: { ...desktopStyles.progressTrack, height: 5 },
   frontStats: { ...desktopStyles.frontStats, paddingVertical: 5, borderRadius: 6 },
   frontStat: { ...desktopStyles.frontStat, minWidth: 0 },
-  frontStatLabel: { ...desktopStyles.frontStatLabel, fontSize: 7, textAlign: 'center' },
+  frontStatLabel: { ...desktopStyles.frontStatLabel, fontSize: 8, textAlign: 'center' },
   frontStatValue: { ...desktopStyles.frontStatValue, fontSize: 11, textAlign: 'center' },
   frontStatSub: { ...desktopStyles.frontStatSub, fontSize: 8 },
   backHeader: { ...desktopStyles.backHeader, paddingBottom: 4, marginBottom: 5 },
@@ -1841,9 +1848,25 @@ const compactStyles = StyleSheet.create({
   backStatValue: { ...desktopStyles.backStatValue, fontSize: 10 },
   nextLevelBox: { ...desktopStyles.nextLevelBox, marginTop: 5, padding: 4 },
   buttonRow: { ...desktopStyles.buttonRow, gap: 4 },
-  secondaryButton: { ...desktopStyles.secondaryButton, paddingVertical: 6, minWidth: 0 },
-  primaryButton: { ...desktopStyles.primaryButton, paddingVertical: 6, minWidth: 0 },
+  secondaryButton: { ...desktopStyles.secondaryButton, paddingVertical: 6, minWidth: 0, minHeight: 40, justifyContent: 'center' },
+  primaryButton: { ...desktopStyles.primaryButton, paddingVertical: 6, minWidth: 0, minHeight: 40, justifyContent: 'center' },
   secondaryButtonText: { ...desktopStyles.secondaryButtonText, fontSize: 8, textAlign: 'center' },
   primaryButtonText: { ...desktopStyles.primaryButtonText, fontSize: 8, textAlign: 'center' },
   flipHint: { ...desktopStyles.flipHint, marginTop: 4 },
 });
+
+// Keep percentages, flex values, borders and animation geometry unchanged.
+const scalableCardProperties = new Set(['fontSize','width','height','minHeight','padding','paddingVertical','paddingHorizontal','paddingRight','paddingBottom','marginRight','marginTop','marginBottom','marginVertical','borderRadius','gap','bottom']);
+function scaleCardStyles<T extends object>(base:T, factor:number):T {
+  return Object.fromEntries(Object.entries(base).map(([name,raw])=>{
+    const style={...raw} as Record<string,unknown>;
+    for(const [key,value] of Object.entries(style)){
+      if(typeof value!=='number'||!scalableCardProperties.has(key))continue;
+      if(key==='bottom'&&name==='card')continue;
+      if(key==='width'&&name==='divider')continue;
+      if(key==='minHeight'&&(name==='secondaryButton'||name==='primaryButton'))continue;
+      style[key]=key==='fontSize'?Math.max(7,Math.round(value*factor)):Math.round(value*factor);
+    }
+    return [name,style];
+  })) as T;
+}

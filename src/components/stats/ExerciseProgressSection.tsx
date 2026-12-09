@@ -68,8 +68,9 @@ export default function ExerciseProgressSection() {
   const {width} = useWindowDimensions();
   const [gridWidth, setGridWidth] = useState(0);
   // Measure the actual grid, not the screen (safe areas and padding vary).
-  const availableWidth = gridWidth || Math.min(width * 0.94, 720);
-  const cardWidth = Math.floor(availableWidth * 0.48);
+  const availableWidth = Math.min(gridWidth || width * 0.94, width * 0.94, 720);
+  const cardWidth = Math.max(1, Math.floor(availableWidth * 0.485));
+  const [visibleLimit, setVisibleLimit] = useState(12);
   const [search,setSearch] = useState('');
   const [group,setGroup] = useState('All');
   const [sort,setSort] = useState<'level'|'name'|'lowest'>('level');
@@ -539,6 +540,7 @@ export default function ExerciseProgressSection() {
   // UI
   // ==========================================
 
+  const visibleExercises = exercises.filter(e => (group === 'All' || e.muscleGroup === group) && e.exerciseName.toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>sort==='name'?a.exerciseName.localeCompare(b.exerciseName):sort==='lowest'?a.level-b.level||a.xp-b.xp:b.level-a.level||b.xp-a.xp);
   return (
     <View
       style={
@@ -561,8 +563,8 @@ export default function ExerciseProgressSection() {
         Train exercises, earn XP, level them up, and build your collection.
       </Text>
       {!loading && !errorMessage && exercises.length > 0 && <View style={{gap:8,marginBottom:12}}>
-        <TextInput value={search} onChangeText={setSearch} placeholder="Search exercises" placeholderTextColor="#8B949E" style={{minHeight:48,borderWidth:1,borderColor:'#718096',borderRadius:8,padding:10,color:styles.title.color}}/>
-        <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{['All',...new Set(exercises.map(e=>e.muscleGroup))].map(g=><Pressable accessibilityRole="button" accessibilityState={{selected:group===g}} key={g} onPress={()=>setGroup(g)} style={{minHeight:40,justifyContent:'center',paddingHorizontal:9,borderWidth:1,borderRadius:8,borderColor:group===g?'#83B747':'#718096'}}><Text style={{color:styles.title.color,fontSize:width<380?12:13}}>{g}</Text></Pressable>)}</View>
+        <TextInput value={search} onChangeText={v=>{setSearch(v);setVisibleLimit(12);}} placeholder="Search exercises" placeholderTextColor="#8B949E" style={{minHeight:48,borderWidth:1,borderColor:'#718096',borderRadius:8,padding:10,color:styles.title.color}}/>
+        <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{['All',...new Set(exercises.map(e=>e.muscleGroup))].map(g=><Pressable accessibilityRole="button" accessibilityState={{selected:group===g}} key={g} onPress={()=>{setGroup(g);setVisibleLimit(12);}} style={{minHeight:40,justifyContent:'center',paddingHorizontal:9,borderWidth:1,borderRadius:8,borderColor:group===g?'#83B747':'#718096'}}><Text style={{color:styles.title.color,fontSize:width<380?12:13}}>{g}</Text></Pressable>)}</View>
         <Pressable accessibilityRole="button" onPress={()=>setSort(v=>v==='level'?'lowest':v==='lowest'?'name':'level')} style={{minHeight:48,justifyContent:'center'}}><Text style={{color:styles.title.color}}>Sort: {sort==='level'?'Highest level':sort==='lowest'?'Lowest level':'Name'} (tap to change)</Text></Pressable>
         {!exercises.some(e => (group === 'All' || e.muscleGroup === group) && e.exerciseName.toLowerCase().includes(search.trim().toLowerCase())) && <Text style={{color:styles.title.color}}>No matching exercises.</Text>}
       </View>}
@@ -648,7 +650,7 @@ export default function ExerciseProgressSection() {
           style={styles.cardGrid}
           onLayout={({ nativeEvent }) => setGridWidth(nativeEvent.layout.width)}
         >
-          {exercises.filter(e => (group === 'All' || e.muscleGroup === group) && e.exerciseName.toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>sort==='name'?a.exerciseName.localeCompare(b.exerciseName):sort==='lowest'?a.level-b.level||a.xp-b.xp:b.level-a.level||b.xp-a.xp).map(
+          {visibleExercises.slice(0,visibleLimit).map(
             (
               exercise
             ) => (
@@ -773,6 +775,11 @@ export default function ExerciseProgressSection() {
           )}
         </View>
       ) : null}
+      {!loading && !errorMessage && visibleExercises.length > visibleLimit && (
+        <Pressable accessibilityRole="button" onPress={()=>setVisibleLimit(v=>v+12)} style={{minHeight:48,marginTop:12,justifyContent:'center',alignItems:'center',borderWidth:1,borderColor:'#83B747',borderRadius:8}}>
+          <Text style={{color:styles.title.color}}>Show more ({Math.min(visibleLimit,visibleExercises.length)} / {visibleExercises.length})</Text>
+        </Pressable>
+      )}
     </View>
   );
 }

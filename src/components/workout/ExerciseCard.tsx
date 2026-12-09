@@ -389,9 +389,9 @@ const baseStyles =
     },
 
     exerciseGif: {
-      width: 60,
-
-      height: 60,
+      width: '16%',
+      aspectRatio: 1,
+      maxWidth: 80,
 
       borderRadius: 10,
 
@@ -400,6 +400,7 @@ const baseStyles =
 
     exerciseTitleArea: {
       flex: 1,
+      minWidth: 0,
     },
 
     exerciseTitle: {
@@ -476,13 +477,13 @@ const baseStyles =
     },
 
     colSet: {
-      width: 42,
+      width: '10%',
 
       textAlign: 'center',
     },
 
     colPrevious: {
-      width: 90,
+      width: '22%',
 
       alignItems: 'center',
 
@@ -493,17 +494,17 @@ const baseStyles =
     colInput: {
       flex: 1,
 
-      paddingHorizontal: 4,
+      paddingHorizontal: 2,
     },
 
     colCheck: {
-      width: 44,
+      width: '13%',
 
       alignItems: 'center',
     },
 
     colDelete: {
-      width: 32,
+      width: '10%',
 
       alignItems: 'center',
     },
@@ -523,6 +524,8 @@ const baseStyles =
     },
 
     input: {
+      minWidth: 0,
+      minHeight: 44,
       backgroundColor:
         '#FFFFFF',
 
@@ -540,9 +543,9 @@ const baseStyles =
     },
 
     checkBox: {
-      width: 30,
-
-      height: 30,
+      width: '90%',
+      maxWidth: 42,
+      minHeight: 40,
 
       borderRadius: 7,
 

@@ -1,6 +1,7 @@
-import { useAppStyles } from '@/hooks/use-app-styles';
-import { usePreferences, displayWeight } from '@/contexts/PreferencesContext';
 import XpProgressBar from '@/components/progression/XpProgressBar';
+import { displayWeight, usePreferences } from '@/contexts/PreferencesContext';
+import { useAppStyles } from '@/hooks/use-app-styles';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   getExerciseDetails,
@@ -31,6 +32,7 @@ import {
   type ComponentRef,
 } from 'react';
 
+import PressableButton from '@/components/ui/PressableButton';
 import {
   ActivityIndicator,
   ScrollView,
@@ -38,7 +40,6 @@ import {
   Text,
   View,
 } from 'react-native';
-import PressableButton from '@/components/ui/PressableButton';
 
 // ============================================
 // HELPERS
@@ -244,6 +245,7 @@ function BarChart({
 
 export default function ExerciseDetailsScreen() {
   const styles = useAppStyles(baseStyles);
+  const insets = useSafeAreaInsets();
   const { unit } = usePreferences();
   const {
     id,
@@ -645,16 +647,13 @@ export default function ExerciseDetailsScreen() {
 
   return (
     <ScrollView
-      ref={
-        scrollViewRef
-      }
-      style={
-        styles.container
-      }
-      contentContainerStyle={
-        styles.content
-      }
-    >
+      ref={scrollViewRef}
+      style={[
+        styles.container,
+        { paddingTop: insets.top },
+      ]}
+      contentContainerStyle={styles.content}
+>
       {/* ====================================
           BACK
           ==================================== */}
@@ -1372,11 +1371,10 @@ const baseStyles =
     },
 
     topBack: {
-      alignSelf:
-        'flex-start',
-
-      marginBottom:
-        12,
+      alignSelf: 'flex-start',
+      marginBottom: 12,
+      minHeight: 44,
+      justifyContent: 'center',
     },
 
     topBackText: {

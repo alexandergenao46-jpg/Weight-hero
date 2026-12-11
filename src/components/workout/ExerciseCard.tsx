@@ -1,6 +1,8 @@
 
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { useRef } from 'react';
+import { Platform } from 'react-native';
 
 import { useDashboard } from '@/components/ui/Dashboard';
 import { useActiveWorkout } from '@/contexts/ActiveWorkoutContext';
@@ -53,6 +55,7 @@ export default function ExerciseCard({
   onRemoveExercise,
 }: Props) {
   const { colors } = useDashboard();
+  const gifRef = useRef<Image>(null);
 
   const { workoutUnit } = useActiveWorkout();
 
@@ -102,9 +105,16 @@ export default function ExerciseCard({
             ]}
           >
             <Image
+              ref={gifRef}
               source={muscleGif}
               style={styles.exerciseGif}
               contentFit="contain"
+              autoplay={true}
+              onLoad={() => {
+                if (Platform.OS === 'android') {
+                  void gifRef.current?.startAnimating();
+                }
+              }}
             />
           </View>
         ) : null}

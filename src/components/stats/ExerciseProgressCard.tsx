@@ -120,9 +120,9 @@ export default function ExerciseProgressCard({
 
   const cardHeight = Math.ceil(
     Math.max(
-      compact ? 390 : 480,
-      cardWidth * (compact ? 2.15 : 1.6),
-      size(390) * Math.max(1, fontScale)
+      compact ? 450 : 540,
+      cardWidth * (compact ? 2.35 : 1.8),
+      size(450) * Math.max(1, fontScale)
     )
   );
 

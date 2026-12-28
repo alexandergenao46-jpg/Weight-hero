@@ -40,7 +40,7 @@ export default function SettingsScreen() {
   async function logout() {
     if (active || loggingOut) return;
     setLoggingOut(true); setLogoutError('');
-    try { const { error } = await supabase.auth.signOut(); if (error) throw error; router.replace('/login'); }
+    try { const { error } = await supabase.auth.signOut(); if (error) throw error; /* Root auth guard opens Login. */ }
     catch (e) { setLogoutError((e as {message?: string})?.message || 'Could not log out.'); }
     finally { setLoggingOut(false); }
   }

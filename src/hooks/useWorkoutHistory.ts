@@ -24,6 +24,7 @@ import {
 import {
     useCallback,
     useMemo,
+    useRef,
     useState,
 } from 'react';
 
@@ -57,13 +58,26 @@ export function useWorkoutHistory() {
     setPeriodOffset,
   ] = useState(0);
 
+  // Invalidate pending loads when another load begins or this screen loses focus.
+  const requestId = useRef(0);
+
   const loadWorkoutHistory =
     useCallback(
       async () => {
+        const id = ++requestId.current;
+        const isCurrent = () => id === requestId.current;
         try {
           setLoading(true);
 
           setErrorMessage('');
+
+          const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+          if (!isCurrent()) return;
+          if (sessionError) throw sessionError;
+          if (!session) {
+            setWorkouts([]);
+            return;
+          }
 
           const {
             data: {
@@ -74,16 +88,16 @@ export function useWorkoutHistory() {
           } =
             await supabase.auth.getUser();
 
+          if (!isCurrent()) return;
           if (
             userError
           ) {
             throw userError;
           }
 
-          if (!user) {
-            throw new Error(
-              'No user is currently logged in.'
-            );
+          if (!user || user.id !== session.user.id) {
+            setWorkouts([]);
+            return;
           }
 
           const data: any[] = [];
@@ -126,6 +140,7 @@ export function useWorkoutHistory() {
                 }
               )
               .order('workout_id', { ascending: false }).range(offset, offset + pageSize - 1);
+            if (!isCurrent()) return;
             if (error) throw error;
             data.push(...(page ?? []));
             if (!page || page.length < pageSize) break;
@@ -196,20 +211,21 @@ export function useWorkoutHistory() {
               })
             );
 
-          setWorkouts(
-            formatted
-          );
+          if (isCurrent()) setWorkouts(formatted);
         } catch (error) {
-          console.error(
-            'Workout history error:',
-            error
-          );
+          if (!isCurrent()) return;
+          if ((error as { name?: string })?.name === 'AuthSessionMissingError') {
+            setWorkouts([]);
+            setErrorMessage('');
+            return;
+          }
+          console.warn('Workout history error:', error);
 
           setErrorMessage(
             'Could not load workout history.'
           );
         } finally {
-          setLoading(false);
+          if (isCurrent()) setLoading(false);
         }
       },
       []
@@ -225,6 +241,7 @@ export function useWorkoutHistory() {
   useFocusEffect(
     useCallback(() => {
       void loadWorkoutHistory();
+      return () => { requestId.current += 1; };
     }, [
       loadWorkoutHistory,
     ])

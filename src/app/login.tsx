@@ -40,8 +40,7 @@ export default function LoginScreen() {
       return;
     }
 
-    // Successfully logged in, navigate into the app
-    router.replace('/');
+    // Root Stack.Protected reacts to the authenticated session.
   };
 
   return (

@@ -67,9 +67,8 @@ export default function Signup() {
       return;
     }
 
-    if (data.session) {
-      router.replace('/');
-    } else {
+    // Root Stack.Protected opens the app when signup creates a session.
+    if (!data.session) {
       setMessage(
         'Account created. Check your email to confirm your account, then sign in.'
       );

@@ -18,7 +18,7 @@ npx expo install expo-sqlite
 Create in Root:
 .env.local
 
-EXPO_PUBLIC_SUPABASE_URL=https://jozgpxkbyvmoucodgwit.supabase.co
+EXPO_PUBLIC_SUPABASE_URL=https://jozgpxkbyvmoucodgwit.supabase.com
 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_hqu-FnKBOzGh3eMe6wWnrw_nbrhCOHp
 
 how to get started

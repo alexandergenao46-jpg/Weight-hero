@@ -1,34 +1,28 @@
--- =====================================================================
--- WEIGHT HERO: SERVER-SIDE XP (ANTI-CHEAT)
--- =====================================================================
---
--- What this does:
---   1. Supabase calculates XP itself from the saved workout sets.
---      The app can no longer write XP, levels or exercise progress.
---   2. Each workout can only earn XP once.
---   3. Fair-play limits:
---        - a set counts only with 1-100 reps and 0-1,500 lb
---        - max 10 sets per exercise and 15 exercises per workout earn XP
---        - max 3,000 XP per rolling 24 hours
---   4. The leaderboard reads profiles.xp, so it is protected too.
---
--- How to run:
---   Supabase dashboard -> SQL Editor -> New query -> paste all of this ->
---   Run. Safe to run more than once.
---
--- Keep the numbers below in sync with src/utils/xpSystem.ts.
--- =====================================================================
-
+-- WEIGHT HERO | anti-cheat v2 PERMANENT DEPLOYMENT
+-- This is the migration tested in both rollback rehearsals.
+-- Run the ENTIRE file once, only after backup and team approval.
+-- Close app sessions and avoid concurrent workout saves during deployment.
+-- This file COMMITs changes. It creates no synthetic workouts.
+-- Preserves existing XP and historical sets; historical workouts cannot earn XP again.
+-- Not idempotent: if the ledger already exists, stop and inspect rather than rerunning.
+-- Does not independently verify physical lifts or all strength leaderboard inputs.
+BEGIN;
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
+LOCK TABLE public.profiles, public.workouts, public.workout_exercises,
+  public.workout_sets, public.user_exercise_stats IN SHARE ROW EXCLUSIVE MODE;
 
 -- ---------------------------------------------------------------------
 -- 1. LEDGER OF WORKOUTS THAT ALREADY EARNED XP
 -- ---------------------------------------------------------------------
 
-create table if not exists public.workout_xp_awards (
-  workout_id  bigint primary key
-              references public.workouts (workout_id) on delete cascade,
-  user_id     uuid not null,
-  xp_earned   integer not null default 0,
+-- Intentionally NOT linked to workouts: deleting history must not erase rewards.
+-- Account deletion still removes the user's ledger via auth.users.
+-- Fail rather than silently accept an unexpectedly existing ledger.
+create table public.workout_xp_awards (
+  workout_id  bigint primary key,
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  xp_earned   integer not null default 0 check (xp_earned between 0 and 3000),
   awarded_at  timestamptz not null default now()
 );
 
@@ -42,11 +36,12 @@ drop policy if exists "Users can read their own XP awards"
 
 create policy "Users can read their own XP awards"
   on public.workout_xp_awards
-  for select
+  for select to authenticated
   using (user_id = auth.uid());
 
-revoke insert, update, delete on public.workout_xp_awards
-  from anon, authenticated;
+revoke all privileges on public.workout_xp_awards
+  from public, anon, authenticated;
+grant select on public.workout_xp_awards to authenticated;
 
 -- Workouts saved before this script already got their XP the old way.
 -- Mark them as awarded so they can't be cashed in a second time.
@@ -65,6 +60,7 @@ on conflict (workout_id) do nothing;
 create or replace function public.protect_profile_progress()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   if current_user in ('anon', 'authenticated') then
@@ -95,6 +91,7 @@ create trigger protect_profile_progress
 create or replace function public.protect_exercise_stats()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   if current_user in ('anon', 'authenticated') then
@@ -112,6 +109,12 @@ create trigger protect_exercise_stats
   before insert or update or delete on public.user_exercise_stats
   for each row execute function public.protect_exercise_stats();
 
+-- Defense in depth: even with old permissive policies, client writes are denied.
+revoke insert, update, delete, truncate, trigger, references
+  on public.user_exercise_stats from public, anon, authenticated;
+revoke all on function public.protect_profile_progress() from public, anon, authenticated;
+revoke all on function public.protect_exercise_stats() from public, anon, authenticated;
+
 
 -- ---------------------------------------------------------------------
 -- 4. LEVEL FORMULA (same as getLevelFromXp in xpSystem.ts)
@@ -121,6 +124,7 @@ create or replace function public.weight_hero_level_from_xp(p_xp bigint)
 returns integer
 language sql
 immutable
+set search_path = ''
 as $$
   select floor((-1 + sqrt(1 + 0.08 * greatest(coalesce(p_xp, 0), 0))) / 2)::int + 1;
 $$;
@@ -152,7 +156,7 @@ returns table (
 language sql
 stable
 security definer
-set search_path = public
+set search_path = ''
 as $$
   with valid as (
     select
@@ -162,13 +166,13 @@ as $$
       ws.reps::int                           as r,
       row_number() over (
         partition by we.exercise_id
-        order by we.exercise_order, ws.set_number
+        order by we.exercise_order, we.workout_exercise_id, ws.set_number, ws.set_id
       )                                      as set_rank
     from public.workout_exercises we
     join public.workout_sets ws
       on ws.workout_exercise_id = we.workout_exercise_id
     where we.workout_id = p_workout_id
-      and coalesce(ws.completed, true)
+      and ws.completed is true
       and ws.reps between 1 and 100          -- MIN/MAX_REPS_PER_SET
       and coalesce(ws.weight, 0) between 0 and 1500  -- MAX_WEIGHT_PER_SET
   ),
@@ -186,7 +190,7 @@ as $$
     from valid v
     where v.set_rank <= 10                   -- MAX_XP_SETS_PER_EXERCISE
     group by v.exercise_id
-    order by first_order
+    order by first_order, v.exercise_id
     limit 15                                 -- max exercises per workout
   )
   select
@@ -224,7 +228,7 @@ create or replace function public.award_workout_xp(p_workout_id bigint)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   c_daily_cap      constant integer := 3000;
@@ -235,7 +239,8 @@ declare
   v_old_level      integer;
   v_used_today     integer;
   v_remaining      integer;
-  v_raw_total      integer;
+  v_raw_total      integer := 0;
+  v_awarded_at     timestamptz;
   v_factor         numeric;
   v_total          integer := 0;
   v_xp             integer;
@@ -250,16 +255,18 @@ begin
     raise exception 'You must be signed in.' using errcode = '42501';
   end if;
 
+  -- Serialize awards per user before checking ownership or the daily cap.
+  perform pg_advisory_xact_lock(hashtext('weight_hero_xp:' || v_user::text));
+  v_awarded_at := clock_timestamp();
+
   select w.user_id into v_owner
   from public.workouts w
-  where w.workout_id = p_workout_id;
+  where w.workout_id = p_workout_id
+  for update;
 
   if v_owner is null or v_owner <> v_user then
     raise exception 'Workout not found.' using errcode = '42501';
   end if;
-
-  -- One award at a time per player.
-  perform pg_advisory_xact_lock(hashtext('weight_hero_xp:' || v_user::text));
 
   if exists (select 1 from public.workout_xp_awards a where a.workout_id = p_workout_id) then
     raise exception 'XP was already awarded for this workout.' using errcode = '23505';
@@ -276,22 +283,22 @@ begin
   select coalesce(sum(a.xp_earned), 0) into v_used_today
   from public.workout_xp_awards a
   where a.user_id = v_user
-    and a.awarded_at > now() - interval '24 hours';
+    and a.awarded_at > v_awarded_at - interval '24 hours';
 
   v_remaining := greatest(0, c_daily_cap - v_used_today);
 
-  select coalesce(sum(x.raw_xp), 0) into v_raw_total
-  from public.weight_hero_workout_xp(p_workout_id, v_user) x;
-
-  v_factor := case
-    when v_raw_total <= 0 then 0
-    else least(1, v_remaining::numeric / v_raw_total)
-  end;
-
+  -- One statement snapshot supplies both the total and per-exercise awards.
+  -- Concurrent set changes cannot alter the denominator between two reads.
   for r in
-    select * from public.weight_hero_workout_xp(p_workout_id, v_user)
+    select x.*, sum(x.raw_xp) over () as raw_total
+    from public.weight_hero_workout_xp(p_workout_id, v_user) x
+    order by x.exercise_id
   loop
-    v_xp := floor(r.raw_xp * v_factor)::int;
+    v_raw_total := r.raw_total;
+    v_factor := case when v_raw_total <= 0 then 0
+      else least(1, v_remaining::numeric / v_raw_total) end;
+    v_xp := least(greatest(0, v_remaining - v_total),
+                  floor(r.raw_xp * v_factor)::int);
     v_new_xp := r.old_xp + v_xp;
     v_new_level := public.weight_hero_level_from_xp(v_new_xp);
     v_total := v_total + v_xp;
@@ -345,8 +352,8 @@ begin
       level = v_player_level
   where user_id = v_user;
 
-  insert into public.workout_xp_awards (workout_id, user_id, xp_earned)
-  values (p_workout_id, v_user, v_total);
+  insert into public.workout_xp_awards (workout_id, user_id, xp_earned, awarded_at)
+  values (p_workout_id, v_user, v_total, v_awarded_at);
 
   return jsonb_build_object(
     'totalXpEarned',   v_total,
@@ -363,3 +370,22 @@ $$;
 
 revoke all on function public.award_workout_xp(bigint) from public, anon;
 grant execute on function public.award_workout_xp(bigint) to authenticated;
+
+revoke all on function public.weight_hero_level_from_xp(bigint) from public, anon, authenticated;
+
+-- Read-only verification inside the transaction; no fabricated workout data.
+SELECT
+  (SELECT count(*) FROM public.profiles) AS profiles_preserved,
+  (SELECT count(*) FROM public.workout_sets) AS sets_preserved,
+  (SELECT count(*) FROM public.workouts) AS existing_workouts,
+  (SELECT count(*) FROM public.workout_xp_awards) AS grandfathered_workouts,
+  (SELECT count(*) FROM public.workout_xp_awards WHERE xp_earned <> 0) AS historical_xp_reawarded,
+  has_function_privilege('authenticated', 'public.award_workout_xp(bigint)', 'EXECUTE') AS auth_rpc_allowed,
+  has_function_privilege('anon', 'public.award_workout_xp(bigint)', 'EXECUTE') AS anon_rpc_allowed,
+  has_any_column_privilege('authenticated','public.user_exercise_stats','UPDATE') AS auth_stats_update_allowed,
+  has_any_column_privilege('authenticated','public.user_exercise_stats','INSERT') AS auth_stats_insert_allowed,
+  has_table_privilege('authenticated','public.workout_xp_awards','DELETE') AS auth_ledger_delete_allowed,
+  EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.workout_xp_awards'::regclass
+    AND confrelid = 'public.workouts'::regclass) AS ledger_depends_on_workout;
+
+COMMIT;
